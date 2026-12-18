@@ -1,0 +1,343 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "EmpowSec SIEM content: custom table, data collection rule and HTTPS relay that receives events from the EmpowSec sentinel_log_analytics connector. Copyright (c) 2026 EmpowSec Corporation, MIT License.",
+    "author": "EmpowSec Corporation"
+  },
+  "parameters": {
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Log Analytics workspace (with Microsoft Sentinel) in this resource group."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Region of the workspace."
+      }
+    },
+    "namePrefix": {
+      "type": "string",
+      "defaultValue": "empowsec",
+      "maxLength": 30,
+      "metadata": {
+        "description": "Prefix for the data collection endpoint, rule and Logic App names."
+      }
+    }
+  },
+  "variables": {
+    "dceName": "[concat(parameters('namePrefix'), '-governance-dce')]",
+    "dcrName": "[concat(parameters('namePrefix'), '-governance-dcr')]",
+    "logicAppName": "[concat(parameters('namePrefix'), '-governance-relay')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[concat(parameters('workspaceName'), '/EmpowSecGovernance_CL')]",
+      "properties": {
+        "plan": "Analytics",
+        "schema": {
+          "name": "EmpowSecGovernance_CL",
+          "description": "EmpowSec governance events (phishing simulations, reported e-mails, training, risk, mail gateway).",
+          "columns": [
+            {
+              "name": "TimeGenerated",
+              "type": "datetime"
+            },
+            {
+              "name": "OccurredAt",
+              "type": "datetime"
+            },
+            {
+              "name": "IngestedAt",
+              "type": "datetime"
+            },
+            {
+              "name": "EventId",
+              "type": "string"
+            },
+            {
+              "name": "EventType",
+              "type": "string"
+            },
+            {
+              "name": "Capability",
+              "type": "string"
+            },
+            {
+              "name": "EventSource",
+              "type": "string"
+            },
+            {
+              "name": "Severity",
+              "type": "string"
+            },
+            {
+              "name": "IdempotencyKey",
+              "type": "string"
+            },
+            {
+              "name": "CompanyId",
+              "type": "long"
+            },
+            {
+              "name": "ActorType",
+              "type": "string"
+            },
+            {
+              "name": "ActorId",
+              "type": "string"
+            },
+            {
+              "name": "ActorEmailHash",
+              "type": "string"
+            },
+            {
+              "name": "ResourceType",
+              "type": "string"
+            },
+            {
+              "name": "ResourceId",
+              "type": "string"
+            },
+            {
+              "name": "ResourceKeyHash",
+              "type": "string"
+            },
+            {
+              "name": "ResourceAttributes",
+              "type": "dynamic"
+            },
+            {
+              "name": "Payload",
+              "type": "dynamic"
+            },
+            {
+              "name": "PayloadHash",
+              "type": "string"
+            },
+            {
+              "name": "SchemaName",
+              "type": "string"
+            },
+            {
+              "name": "SchemaVersion",
+              "type": "string"
+            },
+            {
+              "name": "SchemaProfile",
+              "type": "string"
+            },
+            {
+              "name": "RedactionProfile",
+              "type": "string"
+            },
+            {
+              "name": "RawFieldFamilies",
+              "type": "dynamic"
+            },
+            {
+              "name": "FullMessageExported",
+              "type": "boolean"
+            },
+            {
+              "name": "AttachmentContentsExported",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/dataCollectionEndpoints",
+      "apiVersion": "2022-06-01",
+      "name": "[variables('dceName')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "networkAcls": {
+          "publicNetworkAccess": "Enabled"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/dataCollectionRules",
+      "apiVersion": "2022-06-01",
+      "name": "[variables('dcrName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/dataCollectionEndpoints', variables('dceName'))]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'EmpowSecGovernance_CL')]"
+      ],
+      "properties": {
+        "dataCollectionEndpointId": "[resourceId('Microsoft.Insights/dataCollectionEndpoints', variables('dceName'))]",
+        "streamDeclarations": {
+          "Custom-EmpowSecGovernanceRaw": {
+            "columns": [
+              {
+                "name": "TimeGenerated",
+                "type": "datetime"
+              },
+              {
+                "name": "schema",
+                "type": "dynamic"
+              },
+              {
+                "name": "tenant",
+                "type": "dynamic"
+              },
+              {
+                "name": "event",
+                "type": "dynamic"
+              },
+              {
+                "name": "actor",
+                "type": "dynamic"
+              },
+              {
+                "name": "resource",
+                "type": "dynamic"
+              },
+              {
+                "name": "evidence",
+                "type": "dynamic"
+              },
+              {
+                "name": "privacy",
+                "type": "dynamic"
+              }
+            ]
+          }
+        },
+        "destinations": {
+          "logAnalytics": [
+            {
+              "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+              "name": "workspace"
+            }
+          ]
+        },
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-EmpowSecGovernanceRaw"
+            ],
+            "destinations": [
+              "workspace"
+            ],
+            "transformKql": "source\n| project\n    TimeGenerated = TimeGenerated,\n    OccurredAt = todatetime(['event']['occurred_at']),\n    IngestedAt = todatetime(['event']['ingested_at']),\n    EventId = tostring(['event']['id']),\n    EventType = tostring(['event']['type']),\n    Capability = tostring(['event']['capability']),\n    EventSource = tostring(['event']['source']),\n    Severity = tostring(['event']['severity']),\n    IdempotencyKey = tostring(['event']['idempotency_key']),\n    CompanyId = tolong(['tenant']['company_id']),\n    ActorType = tostring(['actor']['type']),\n    ActorId = tostring(['actor']['id']),\n    ActorEmailHash = tostring(['actor']['email_hash']),\n    ResourceType = tostring(['resource']['type']),\n    ResourceId = tostring(['resource']['id']),\n    ResourceKeyHash = tostring(['resource']['key_hash']),\n    ResourceAttributes = ['resource']['attributes'],\n    Payload = ['evidence']['payload'],\n    PayloadHash = tostring(['evidence']['payload_hash']),\n    SchemaName = tostring(['schema']['name']),\n    SchemaVersion = tostring(['schema']['version']),\n    SchemaProfile = tostring(['schema']['profile']),\n    RedactionProfile = tostring(['privacy']['redaction_profile']),\n    RawFieldFamilies = ['privacy']['raw_field_families'],\n    FullMessageExported = tobool(['privacy']['full_message_exported']),\n    AttachmentContentsExported = tobool(['privacy']['attachment_contents_exported'])",
+            "outputStream": "Custom-EmpowSecGovernance_CL"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[variables('logicAppName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/dataCollectionEndpoints', variables('dceName'))]",
+        "[resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName'))]"
+      ],
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {},
+          "triggers": {
+            "manual": {
+              "type": "Request",
+              "kind": "Http",
+              "inputs": {
+                "method": "POST",
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "actions": {
+            "Send_to_Log_Analytics": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "POST",
+                "uri": "[concat(reference(resourceId('Microsoft.Insights/dataCollectionEndpoints', variables('dceName')), '2022-06-01').logsIngestion.endpoint, '/dataCollectionRules/', reference(resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName')), '2022-06-01').immutableId, '/streams/Custom-EmpowSecGovernanceRaw?api-version=2023-01-01')]",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": "@createArray(triggerBody())",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://monitor.azure.com"
+                },
+                "retryPolicy": {
+                  "type": "none"
+                }
+              }
+            },
+            "Accepted": {
+              "type": "Response",
+              "kind": "Http",
+              "runAfter": {
+                "Send_to_Log_Analytics": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "statusCode": 202
+              }
+            },
+            "Retry_later": {
+              "type": "Response",
+              "kind": "Http",
+              "runAfter": {
+                "Send_to_Log_Analytics": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "inputs": {
+                "statusCode": 503
+              }
+            }
+          },
+          "outputs": {}
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.Insights/dataCollectionRules/{0}', variables('dcrName'))]",
+      "name": "[guid(resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName')), variables('logicAppName'), 'monitoring-metrics-publisher')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName'))]",
+        "[resourceId('Microsoft.Logic/workflows', variables('logicAppName'))]"
+      ],
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]",
+        "principalId": "[reference(resourceId('Microsoft.Logic/workflows', variables('logicAppName')), '2019-05-01', 'full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      }
+    }
+  ],
+  "outputs": {
+    "logicAppName": {
+      "type": "string",
+      "value": "[variables('logicAppName')]"
+    },
+    "dataCollectionRuleId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName'))]"
+    }
+  }
+}

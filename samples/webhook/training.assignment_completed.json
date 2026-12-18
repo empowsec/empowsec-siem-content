@@ -1,0 +1,52 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "empowsec_json"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE0000000000000009",
+    "type": "training.assignment_completed",
+    "capability": "training",
+    "source": "training",
+    "severity": "info",
+    "occurred_at": "2026-12-10T15:30:00.000000Z",
+    "ingested_at": "2026-12-10T15:30:02.000000Z",
+    "idempotency_key": "bee280472e87448e52b61a21d7b802feea8c917487bc85bda3897645c9982650"
+  },
+  "actor": {
+    "type": "user",
+    "id": "52002",
+    "email_hash": null
+  },
+  "resource": {
+    "type": "assignment",
+    "id": "7301",
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "254074c7cc02a3755e7864facf7ad875df4e09a2fcd99b4376349958e07e8f46",
+    "payload": {
+      "assignment_id": 7301,
+      "course_id": 210,
+      "user_id": 52002,
+      "status": "completed",
+      "trigger_type": "manual",
+      "due_at": "2026-12-14T23:59:59.000000Z",
+      "completed_at": "2026-12-10T15:30:00.000000Z",
+      "valid_until": "2027-12-10T15:30:00.000000Z",
+      "is_exempt": false,
+      "escalated_at": null
+    }
+  },
+  "privacy": {
+    "redaction_profile": "hash_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  }
+}

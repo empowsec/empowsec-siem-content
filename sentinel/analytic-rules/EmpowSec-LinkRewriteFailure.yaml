@@ -1,0 +1,42 @@
+id: 7e7c8ecb-7a6c-49f5-864d-d196c4f1ae14
+name: EmpowSec - Mail gateway could not protect links
+description: |
+  The EmpowSec mail gateway reported that it could not rewrite the links of messages for one of
+  your domains, so link protection was not applied to those messages. When FailOpenCount is above
+  zero, messages were delivered without rewritten links. Check the gateway status in EmpowSec and
+  contact EmpowSec support if the failures continue.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics: []
+relevantTechniques: []
+query: |
+  EmpowSecGovernance_CL
+  | where EventType == "mail.gateway_rewrite_failure"
+  | extend
+      Ingested = ingestion_time(),
+      RecipientDomain = coalesce(tostring(Payload.recipient_domain), tostring(Payload.recipient_domain_hash)),
+      FailureCode = tostring(Payload.failure_code),
+      Stage = tostring(Payload.stage),
+      FailOpen = tobool(Payload.fail_open)
+  | summarize
+      Failures = count(),
+      FailOpenCount = countif(FailOpen),
+      FailureCodes = make_set(FailureCode, 10),
+      Stages = make_set(Stage, 10),
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated),
+      LastIngested = max(Ingested)
+      by RecipientDomain, CompanyId
+  | where LastIngested > ago(1h)
+customDetails:
+  RecipientDomain: RecipientDomain
+  Failures: Failures
+  FailOpenCount: FailOpenCount
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

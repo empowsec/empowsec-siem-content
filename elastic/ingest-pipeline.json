@@ -1,0 +1,155 @@
+{
+  "description": "EmpowSec governance events: adds empowsec_keys.* (the same keys under both EmpowSec privacy profiles). Copyright (c) 2026 EmpowSec Corporation, MIT License.",
+  "processors": [
+    {
+      "set": {
+        "description": "empowsec_keys.user from evidence.payload.user_id",
+        "field": "empowsec_keys.user",
+        "copy_from": "empowsec.evidence.payload.user_id",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.user_id != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.user from evidence.payload.user_id_hash",
+        "field": "empowsec_keys.user",
+        "copy_from": "empowsec.evidence.payload.user_id_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.user_id_hash != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.attempt from evidence.payload.attempt_id",
+        "field": "empowsec_keys.attempt",
+        "copy_from": "empowsec.evidence.payload.attempt_id",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.attempt_id != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.attempt from evidence.payload.attempt_id_hash",
+        "field": "empowsec_keys.attempt",
+        "copy_from": "empowsec.evidence.payload.attempt_id_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.attempt_id_hash != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.campaign from evidence.payload.campaign_id",
+        "field": "empowsec_keys.campaign",
+        "copy_from": "empowsec.evidence.payload.campaign_id",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.campaign_id != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.campaign from evidence.payload.campaign_id_hash",
+        "field": "empowsec_keys.campaign",
+        "copy_from": "empowsec.evidence.payload.campaign_id_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.campaign_id_hash != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.report from evidence.payload.reported_email_id",
+        "field": "empowsec_keys.report",
+        "copy_from": "empowsec.evidence.payload.reported_email_id",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.reported_email_id != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.report from evidence.payload.reported_email_id_hash",
+        "field": "empowsec_keys.report",
+        "copy_from": "empowsec.evidence.payload.reported_email_id_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.reported_email_id_hash != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.recipient from evidence.payload.mail_message_recipient_id",
+        "field": "empowsec_keys.recipient",
+        "copy_from": "empowsec.evidence.payload.mail_message_recipient_id",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.mail_message_recipient_id != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.recipient from evidence.payload.mail_message_recipient_id_hash",
+        "field": "empowsec_keys.recipient",
+        "copy_from": "empowsec.evidence.payload.mail_message_recipient_id_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.mail_message_recipient_id_hash != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.recipient_domain from evidence.payload.recipient_domain",
+        "field": "empowsec_keys.recipient_domain",
+        "copy_from": "empowsec.evidence.payload.recipient_domain",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.recipient_domain != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.recipient_domain from evidence.payload.recipient_domain_hash",
+        "field": "empowsec_keys.recipient_domain",
+        "copy_from": "empowsec.evidence.payload.recipient_domain_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.recipient_domain_hash != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.sender_domain from evidence.payload.sender_domain",
+        "field": "empowsec_keys.sender_domain",
+        "copy_from": "empowsec.evidence.payload.sender_domain",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.sender_domain != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.sender_domain from evidence.payload.sender_domain_hash",
+        "field": "empowsec_keys.sender_domain",
+        "copy_from": "empowsec.evidence.payload.sender_domain_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.sender_domain_hash != null",
+        "ignore_failure": true
+      }
+    },
+    {
+      "set": {
+        "description": "empowsec_keys.subject_hash from evidence.payload.subject_hash",
+        "field": "empowsec_keys.subject_hash",
+        "copy_from": "empowsec.evidence.payload.subject_hash",
+        "override": false,
+        "if": "ctx.empowsec?.evidence?.payload?.subject_hash != null",
+        "ignore_failure": true
+      }
+    }
+  ]
+}

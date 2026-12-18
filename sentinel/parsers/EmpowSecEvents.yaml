@@ -1,0 +1,30 @@
+id: da448823-c272-4acf-bc10-fad0f16b5a38
+Function:
+  Title: EmpowSec governance events (deduplicated and normalized)
+  Version: '1.0.0'
+  LastUpdated: '2026-12-18'
+Category: Microsoft Sentinel Parser
+FunctionName: EmpowSecEvents
+FunctionAlias: EmpowSecEvents
+FunctionQuery: |
+  EmpowSecGovernance_CL
+  | summarize arg_max(IngestedAt, *) by EventId
+  | extend
+      UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash), iff(ActorType == "user", ActorId, "")),
+      AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),
+      CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash)),
+      CourseKey = coalesce(tostring(Payload.course_id), tostring(Payload.course_id_hash)),
+      AssignmentKey = coalesce(tostring(Payload.assignment_id), tostring(Payload.assignment_id_hash)),
+      ReportKey = coalesce(tostring(Payload.reported_email_id), tostring(Payload.reported_email_id_hash)),
+      Status = tostring(Payload.status),
+      RiskEventType = tostring(Payload.event_type),
+      RiskCategory = tostring(Payload.category),
+      RecipientKey = coalesce(tostring(Payload.mail_message_recipient_id), tostring(Payload.mail_message_recipient_id_hash)),
+      RecipientDomain = coalesce(tostring(Payload.recipient_domain), tostring(Payload.recipient_domain_hash)),
+      RecipientEmailHash = tostring(Payload.recipient_email_hash),
+      SenderDomain = coalesce(tostring(Payload.sender_domain), tostring(Payload.sender_domain_hash)),
+      SubjectHash = tostring(Payload.subject_hash),
+      Verdict = tostring(Payload.verdict),
+      DeliveryStatus = tostring(Payload.delivery_status),
+      ThreatCategory = tostring(Payload.threat_category),
+      QuarantineType = tostring(Payload.quarantine_type)

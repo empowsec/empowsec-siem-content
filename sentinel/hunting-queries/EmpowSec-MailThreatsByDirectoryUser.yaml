@@ -1,0 +1,38 @@
+id: 6248fdfb-4351-4082-abbd-5c032a79e111
+name: EmpowSec - Mail gateway threats per directory user
+description: |
+  Maps the hashed recipient addresses of EmpowSec mail gateway threat verdicts to users in your
+  directory (IdentityInfo, from the UEBA feature) by hashing their e-mail addresses the same way
+  EmpowSec does. Shows who received the most messages with a threat category in the last 30 days.
+  A person whose mailbox address differs from the addresses in IdentityInfo is not matched.
+requiredDataConnectors:
+  - connectorId: BehaviorAnalytics
+    dataTypes:
+      - IdentityInfo
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  // external-columns: IdentityInfo, AccountUPN, MailAddress, AccountDisplayName, AccountObjectId, Department
+  let Directory = IdentityInfo
+      | where TimeGenerated > ago(14d)
+      | summarize arg_max(TimeGenerated, *) by AccountObjectId
+      | mv-expand Address = pack_array(AccountUPN, MailAddress) to typeof(string)
+      | where isnotempty(Address)
+      | extend RecipientEmailHash = hash_sha256(tolower(trim(@"\s+", Address)))
+      | distinct RecipientEmailHash, AccountUPN, AccountDisplayName, Department;
+  EmpowSecEvents
+  | where TimeGenerated > ago(30d)
+  | where EventType in ("mail.message_verdict", "mail.threat_detection")
+  | where isnotempty(ThreatCategory) and isnotempty(RecipientEmailHash)
+  | summarize arg_max(TimeGenerated, Verdict, ThreatCategory) by RecipientKey, RecipientEmailHash
+  | join kind=leftouter Directory on RecipientEmailHash
+  | summarize
+      Messages = count(),
+      ThreatCategories = make_set(ThreatCategory, 10),
+      Verdicts = make_set(Verdict, 10),
+      LastSeen = max(TimeGenerated)
+      by RecipientEmailHash, AccountUPN, AccountDisplayName, Department
+  | order by Messages desc
+version: 1.0.0

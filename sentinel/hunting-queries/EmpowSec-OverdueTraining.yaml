@@ -1,0 +1,23 @@
+id: 1891a7cc-a7b2-4a9c-950c-a4a80199b539
+name: EmpowSec - Overdue and escalated training
+description: |
+  Training assignments that became overdue or were escalated in the last 30 days and have no
+  completion event since. Useful to follow up with people whose accounts are also involved in
+  other alerts.
+requiredDataConnectors: []
+tactics: []
+relevantTechniques: []
+query: |
+  EmpowSecEvents
+  | where TimeGenerated > ago(30d)
+  | where EventType in ("training.assignment_overdue", "training.assignment_escalated", "training.assignment_completed", "training.assignment_exempted")
+  | summarize
+      LastChange = max(TimeGenerated),
+      Overdue = countif(EventType == "training.assignment_overdue"),
+      Escalated = countif(EventType == "training.assignment_escalated"),
+      Closed = countif(EventType in ("training.assignment_completed", "training.assignment_exempted")),
+      DueAt = take_any(todatetime(Payload.due_at))
+      by AssignmentKey, UserKey, CourseKey
+  | where (Overdue > 0 or Escalated > 0) and Closed == 0
+  | order by Escalated desc, DueAt asc
+version: 1.0.0

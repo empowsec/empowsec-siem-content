@@ -1,0 +1,21 @@
+id: 657cd923-bed0-4c67-a1a5-1e0d6cb29f31
+name: EmpowSec - People with the most negative risk events
+description: |
+  People with the most negative human-risk events (for example clicked or replied to a simulation,
+  overdue training, failed quiz) in the last 30 days, with the kinds of events. This counts events;
+  it is not the EmpowSec risk score.
+requiredDataConnectors: []
+tactics: []
+relevantTechniques: []
+query: |
+  EmpowSecEvents
+  | where TimeGenerated > ago(30d)
+  | where EventType == "risk.event_created" and RiskCategory == "negative"
+  | summarize
+      NegativeEvents = count(),
+      Kinds = make_set(RiskEventType, 20),
+      LastEvent = max(TimeGenerated)
+      by UserKey
+  | order by NegativeEvents desc
+  | take 50
+version: 1.0.0

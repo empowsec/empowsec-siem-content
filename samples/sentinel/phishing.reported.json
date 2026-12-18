@@ -1,0 +1,59 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "sentinel"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE0000000000000006",
+    "type": "phishing.reported",
+    "capability": "phishing",
+    "source": "phishing",
+    "severity": "info",
+    "occurred_at": "2026-12-15T09:03:55.000000Z",
+    "ingested_at": "2026-12-15T09:03:57.000000Z",
+    "idempotency_key": "22bccf7a9787ce9d96ab1a66a9c4f4d08d30fde1536929de065c3a800d8f0c22"
+  },
+  "actor": {
+    "type": "user",
+    "id": "52002",
+    "email_hash": null
+  },
+  "resource": {
+    "type": "phishing_attempt",
+    "id": "450002",
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "2364853be67e3a4985d598f7277c5e89a44bb38ec1b11c19e7a6035cce7896db",
+    "payload": {
+      "attempt_id": 450002,
+      "campaign_id": 3101,
+      "user_id": 52002,
+      "status": "reported",
+      "is_opened": true,
+      "is_clicked": false,
+      "is_reported": true,
+      "is_replied": false,
+      "sent_at": "2026-12-15T09:00:12.000000Z",
+      "opened_at": "2026-12-15T09:03:20.000000Z",
+      "clicked_at": null,
+      "reported_at": "2026-12-15T09:03:55.000000Z",
+      "replied_at": null,
+      "message_id_hash": "7fbb429c50db69f4349ebc75e2087850630571101e71001da5106cd74357b2cc"
+    }
+  },
+  "privacy": {
+    "redaction_profile": "hash_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  },
+  "TimeGenerated": "2026-12-15T09:03:55.000000Z",
+  "EventType": "phishing.reported",
+  "CompanyId": 1001
+}

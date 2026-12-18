@@ -1,0 +1,23 @@
+id: 2a7b3a17-cb39-4787-85a7-13809c25b045
+name: EmpowSec - People who clicked simulations but never reported one
+description: |
+  People who clicked at least one phishing simulation in the last 90 days and did not report any
+  simulation in that time. Reporting is the behaviour you want; these people are candidates for
+  training on how to report suspicious e-mail.
+requiredDataConnectors: []
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  EmpowSecEvents
+  | where TimeGenerated > ago(90d)
+  | where EventType in ("phishing.clicked", "phishing.reported")
+  | summarize
+      Clicked = dcountif(AttemptKey, EventType == "phishing.clicked"),
+      Reported = dcountif(AttemptKey, EventType == "phishing.reported"),
+      LastClick = maxif(TimeGenerated, EventType == "phishing.clicked")
+      by UserKey
+  | where Clicked > 0 and Reported == 0
+  | order by Clicked desc, LastClick desc
+version: 1.0.0

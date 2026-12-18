@@ -1,0 +1,52 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "empowsec_json"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000A",
+    "type": "training.assignment_overdue",
+    "capability": "training",
+    "source": "training",
+    "severity": "warning",
+    "occurred_at": "2026-12-15T00:05:00.000000Z",
+    "ingested_at": "2026-12-15T00:05:02.000000Z",
+    "idempotency_key": "96af260bc6b2ec451a6c08b55bc2755e49b4cbe14f4b54ffb946326981461d40"
+  },
+  "actor": {
+    "type": "user",
+    "id": "52003",
+    "email_hash": null
+  },
+  "resource": {
+    "type": "assignment",
+    "id": "7302",
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "a3bc89ef0fb5721f081b58925199987cd05de21d92991f65f88a1a3e2ebc5160",
+    "payload": {
+      "assignment_id": 7302,
+      "course_id": 210,
+      "user_id": 52003,
+      "status": "overdue",
+      "trigger_type": "manual",
+      "due_at": "2026-12-14T23:59:59.000000Z",
+      "completed_at": null,
+      "valid_until": null,
+      "is_exempt": false,
+      "escalated_at": null
+    }
+  },
+  "privacy": {
+    "redaction_profile": "hash_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  }
+}

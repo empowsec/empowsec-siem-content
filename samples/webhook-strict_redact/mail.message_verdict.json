@@ -1,0 +1,69 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "empowsec_json"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000E",
+    "type": "mail.message_verdict",
+    "capability": "mail_security",
+    "source": "mail_gateway",
+    "severity": "critical",
+    "occurred_at": "2026-12-16T08:41:09.000000Z",
+    "ingested_at": "2026-12-16T08:41:11.000000Z",
+    "idempotency_key": "d99bcb36c74b5ec37a51117cb8065bc4be91b7468a837c7fa6ce6c60859bee8e"
+  },
+  "actor": {
+    "type": "system",
+    "id": null,
+    "email_hash": null
+  },
+  "resource": {
+    "type": "mail_message_recipient",
+    "id": null,
+    "key_hash": "f275c7db74c33a72365ec4cdb8c25ed974248da1348f58e7c144cc51a234fda4",
+    "attributes": {
+      "mail_message_id_hash": "49e4b2aaed70be443fdc0c6b7a05939621682f4fd8be0455f4e81249d7bc9018",
+      "mail_message_recipient_id_hash": "54d09615cc3012c179cd5e6c3514e2bdb11c43e82e45af3a5343ea76e6105c4d",
+      "recipient_domain_hash": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947"
+    }
+  },
+  "evidence": {
+    "payload_hash": "f4ef014847982c7e397d64589b0dea4bae6e6bcfc741130eb2d9f88de25195a7",
+    "payload": {
+      "gateway_event_id_hash": "912ff240c56b55d25539fc700565bc2e50d41b5d860d932006f2daee1d1a33c6",
+      "mail_message_id_hash": "49e4b2aaed70be443fdc0c6b7a05939621682f4fd8be0455f4e81249d7bc9018",
+      "mail_message_recipient_id_hash": "54d09615cc3012c179cd5e6c3514e2bdb11c43e82e45af3a5343ea76e6105c4d",
+      "gateway_message_id_hash": "3f2d1011e6809ab3f83a0ccc0d98bfd7deb13af327d721bf494943c93e3faa32",
+      "rfc_message_id_hash": "36edc43208b32ab19f32c1c55e970a685e656d9a7634ad6aaed53561645a87e3",
+      "sender_domain_hash": "5c18b984b9e2448e3d331188523e33cf38f6214106925fc6b1ab4e9946059c60",
+      "subject_hash": "49dc4a2c45924f1009f37229775b05af957735664d610d9b9e197fbb508bca4b",
+      "recipient_email_hash": "1c90ae9cfca4c334a43cef3e50a1d53c54b482342d82a6fdc8c6c3fe4285c4eb",
+      "recipient_domain_hash": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947",
+      "verdict": "quarantined",
+      "delivery_status": "quarantined",
+      "threat_category": "virus",
+      "spam_score": 6.4,
+      "rule_hits": [
+        "EXAMPLE_ATTACHMENT_MALWARE",
+        "EXAMPLE_SPF_FAIL"
+      ],
+      "policy_rule_id": null,
+      "policy_rule_action": null,
+      "policy_rule_symbol": null,
+      "message_size_bytes": 48213,
+      "received_at": "2026-12-16T08:41:05.000000Z",
+      "scan_finished_at": "2026-12-16T08:41:09.000000Z"
+    }
+  },
+  "privacy": {
+    "redaction_profile": "strict_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  }
+}

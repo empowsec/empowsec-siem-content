@@ -1,0 +1,19 @@
+id: 4cb57121-a452-41a7-8db9-93b5082242a0
+name: EmpowSec - In-depth threat analysis results
+description: |
+  Results of the mail gateway's in-depth threat analysis (event mail.threat_detection) in the last
+  7 days, with the verdict and delivery status of each recipient. Recipients whose message was
+  delivered or tagged deserve a closer look.
+requiredDataConnectors: []
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  EmpowSecEvents
+  | where TimeGenerated > ago(7d)
+  | where EventType == "mail.threat_detection"
+  | summarize arg_max(TimeGenerated, Verdict, DeliveryStatus, ThreatCategory, SenderDomain, SubjectHash, RecipientDomain, RecipientEmailHash) by RecipientKey
+  | extend ReachedMailbox = Verdict in ("delivered", "tagged") or DeliveryStatus == "delivered"
+  | order by ReachedMailbox desc, TimeGenerated desc
+version: 1.0.0

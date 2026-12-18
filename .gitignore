@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Packages built from the Splunk app
+*.tgz
+*.spl
+
+# Local environment and secrets
+.env
+.env.*
+*.local.json
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

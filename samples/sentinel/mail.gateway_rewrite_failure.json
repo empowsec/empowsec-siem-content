@@ -1,0 +1,54 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "sentinel"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000H",
+    "type": "mail.gateway_rewrite_failure",
+    "capability": "mail_security",
+    "source": "mail_gateway",
+    "severity": "warning",
+    "occurred_at": "2026-12-16T13:02:00.000000Z",
+    "ingested_at": "2026-12-16T13:02:02.000000Z",
+    "idempotency_key": "3819d203b3ec6aa72f94a3a8f580d68cdcfacf974d4561830c41a75b66d5791b"
+  },
+  "actor": {
+    "type": "system",
+    "id": "mail_gateway",
+    "email_hash": null
+  },
+  "resource": {
+    "type": "mail_gateway_domain_config",
+    "id": "41",
+    "key_hash": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947",
+    "attributes": {
+      "recipient_domain": "example.com"
+    }
+  },
+  "evidence": {
+    "payload_hash": "b204997d39429d360e6603acb4ef6975030bf0db3ed8e97bf32b7e1a26f71a9f",
+    "payload": {
+      "gateway_event_id": "gw-evt-0000000000000002",
+      "recipient_email_hash": "b24a543f5c20a1ec1c4089ca4fc9216f76aeda7f9222058799fd1d70ad9a0256",
+      "recipient_domain": "example.com",
+      "failure_code": "example_rewrite_timeout",
+      "failure_reason": "Example: link rewriting timed out",
+      "stage": "rewrite",
+      "fail_open": true
+    }
+  },
+  "privacy": {
+    "redaction_profile": "hash_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  },
+  "TimeGenerated": "2026-12-16T13:02:00.000000Z",
+  "EventType": "mail.gateway_rewrite_failure",
+  "CompanyId": 1001
+}

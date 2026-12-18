@@ -1,0 +1,52 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "empowsec_json"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000A",
+    "type": "training.assignment_overdue",
+    "capability": "training",
+    "source": "training",
+    "severity": "warning",
+    "occurred_at": "2026-12-15T00:05:00.000000Z",
+    "ingested_at": "2026-12-15T00:05:02.000000Z",
+    "idempotency_key": "96af260bc6b2ec451a6c08b55bc2755e49b4cbe14f4b54ffb946326981461d40"
+  },
+  "actor": {
+    "type": "user",
+    "id": null,
+    "email_hash": null
+  },
+  "resource": {
+    "type": "assignment",
+    "id": null,
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "b43407cfc00ba6028d2b581f4fa626e0ecfc947e66ea17bc0d3f6eeb9f1c2a38",
+    "payload": {
+      "assignment_id_hash": "7e95cec8e7fdad31785338cc61494955ebffe3137921498689ec11a2b761bd0d",
+      "course_id_hash": "d29d53701d3c859e29e1b90028eec1ca8e2f29439198b6e036c60951fb458aa1",
+      "user_id_hash": "f514f992ce171bdcbfb45ad0c3f9a655383919c8b6d86f4e7283502ca73bda7b",
+      "status": "overdue",
+      "trigger_type": "manual",
+      "due_at": "2026-12-14T23:59:59.000000Z",
+      "completed_at": null,
+      "valid_until": null,
+      "is_exempt": false,
+      "escalated_at": null
+    }
+  },
+  "privacy": {
+    "redaction_profile": "strict_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  }
+}

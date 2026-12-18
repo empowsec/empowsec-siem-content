@@ -1,0 +1,75 @@
+{
+  "time": 1797410469,
+  "host": "empowsec",
+  "source": "empowsec:governance",
+  "sourcetype": "_json",
+  "event": {
+    "schema": {
+      "name": "empowsec.governance.evidence",
+      "version": "2026-05-19",
+      "profile": "splunk_hec"
+    },
+    "tenant": {
+      "company_id": 1001
+    },
+    "event": {
+      "id": "01KCSAMPLE000000000000000E",
+      "type": "mail.message_verdict",
+      "capability": "mail_security",
+      "source": "mail_gateway",
+      "severity": "critical",
+      "occurred_at": "2026-12-16T08:41:09.000000Z",
+      "ingested_at": "2026-12-16T08:41:11.000000Z",
+      "idempotency_key": "d99bcb36c74b5ec37a51117cb8065bc4be91b7468a837c7fa6ce6c60859bee8e"
+    },
+    "actor": {
+      "type": "system",
+      "id": "mail_gateway",
+      "email_hash": null
+    },
+    "resource": {
+      "type": "mail_message_recipient",
+      "id": "990201",
+      "key_hash": "f275c7db74c33a72365ec4cdb8c25ed974248da1348f58e7c144cc51a234fda4",
+      "attributes": {
+        "mail_message_id": 880101,
+        "mail_message_recipient_id": 990201,
+        "recipient_domain": "example.com"
+      }
+    },
+    "evidence": {
+      "payload_hash": "17c455e05cb95b56d9a87d17534fc45438d499c2fb17e3e510158198485750f9",
+      "payload": {
+        "gateway_event_id": "gw-evt-0000000000000001",
+        "mail_message_id": 880101,
+        "mail_message_recipient_id": 990201,
+        "gateway_message_id_hash": "3f2d1011e6809ab3f83a0ccc0d98bfd7deb13af327d721bf494943c93e3faa32",
+        "rfc_message_id_hash": "36edc43208b32ab19f32c1c55e970a685e656d9a7634ad6aaed53561645a87e3",
+        "sender_domain": "sender.example.net",
+        "subject_hash": "49dc4a2c45924f1009f37229775b05af957735664d610d9b9e197fbb508bca4b",
+        "recipient_email_hash": "1c90ae9cfca4c334a43cef3e50a1d53c54b482342d82a6fdc8c6c3fe4285c4eb",
+        "recipient_domain": "example.com",
+        "verdict": "quarantined",
+        "delivery_status": "quarantined",
+        "threat_category": "virus",
+        "spam_score": 6.4,
+        "rule_hits": [
+          "EXAMPLE_ATTACHMENT_MALWARE",
+          "EXAMPLE_SPF_FAIL"
+        ],
+        "policy_rule_id": null,
+        "policy_rule_action": null,
+        "policy_rule_symbol": null,
+        "message_size_bytes": 48213,
+        "received_at": "2026-12-16T08:41:05.000000Z",
+        "scan_finished_at": "2026-12-16T08:41:09.000000Z"
+      }
+    },
+    "privacy": {
+      "redaction_profile": "hash_redact",
+      "raw_field_families": [],
+      "full_message_exported": false,
+      "attachment_contents_exported": false
+    }
+  }
+}

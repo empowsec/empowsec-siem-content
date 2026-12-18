@@ -1,0 +1,188 @@
+{
+  "index_patterns": [
+    "logs-empowsec.governance-*"
+  ],
+  "data_stream": {},
+  "priority": 300,
+  "_meta": {
+    "description": "EmpowSec governance events from the EmpowSec elastic_ecs SIEM connector. Copyright (c) 2026 EmpowSec Corporation, MIT License.",
+    "source": "https://github.com/empowsec/empowsec-siem-content"
+  },
+  "template": {
+    "settings": {
+      "index.default_pipeline": "empowsec-governance"
+    },
+    "mappings": {
+      "dynamic": true,
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "event": {
+          "properties": {
+            "id": {
+              "type": "keyword"
+            },
+            "kind": {
+              "type": "keyword"
+            },
+            "category": {
+              "type": "keyword"
+            },
+            "type": {
+              "type": "keyword"
+            },
+            "dataset": {
+              "type": "keyword"
+            },
+            "severity": {
+              "type": "keyword"
+            }
+          }
+        },
+        "organization": {
+          "properties": {
+            "id": {
+              "type": "keyword"
+            }
+          }
+        },
+        "empowsec": {
+          "properties": {
+            "schema": {
+              "properties": {
+                "name": {
+                  "type": "keyword"
+                },
+                "version": {
+                  "type": "keyword"
+                },
+                "profile": {
+                  "type": "keyword"
+                }
+              }
+            },
+            "tenant": {
+              "properties": {
+                "company_id": {
+                  "type": "long"
+                }
+              }
+            },
+            "event": {
+              "properties": {
+                "id": {
+                  "type": "keyword"
+                },
+                "type": {
+                  "type": "keyword"
+                },
+                "capability": {
+                  "type": "keyword"
+                },
+                "source": {
+                  "type": "keyword"
+                },
+                "severity": {
+                  "type": "keyword"
+                },
+                "occurred_at": {
+                  "type": "date"
+                },
+                "ingested_at": {
+                  "type": "date"
+                },
+                "idempotency_key": {
+                  "type": "keyword"
+                }
+              }
+            },
+            "actor": {
+              "properties": {
+                "type": {
+                  "type": "keyword"
+                },
+                "id": {
+                  "type": "keyword"
+                },
+                "email_hash": {
+                  "type": "keyword"
+                }
+              }
+            },
+            "resource": {
+              "properties": {
+                "type": {
+                  "type": "keyword"
+                },
+                "id": {
+                  "type": "keyword"
+                },
+                "key_hash": {
+                  "type": "keyword"
+                },
+                "attributes": {
+                  "type": "flattened"
+                }
+              }
+            },
+            "evidence": {
+              "properties": {
+                "payload_hash": {
+                  "type": "keyword"
+                },
+                "payload": {
+                  "type": "flattened"
+                }
+              }
+            },
+            "privacy": {
+              "properties": {
+                "redaction_profile": {
+                  "type": "keyword"
+                },
+                "raw_field_families": {
+                  "type": "keyword"
+                },
+                "full_message_exported": {
+                  "type": "boolean"
+                },
+                "attachment_contents_exported": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "empowsec_keys": {
+          "properties": {
+            "user": {
+              "type": "keyword"
+            },
+            "attempt": {
+              "type": "keyword"
+            },
+            "campaign": {
+              "type": "keyword"
+            },
+            "report": {
+              "type": "keyword"
+            },
+            "recipient": {
+              "type": "keyword"
+            },
+            "recipient_domain": {
+              "type": "keyword"
+            },
+            "sender_domain": {
+              "type": "keyword"
+            },
+            "subject_hash": {
+              "type": "keyword"
+            }
+          }
+        }
+      }
+    }
+  }
+}

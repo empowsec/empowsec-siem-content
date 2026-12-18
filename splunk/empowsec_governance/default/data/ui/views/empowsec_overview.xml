@@ -1,0 +1,170 @@
+<form version="1.1" theme="light">
+  <label>EmpowSec security awareness and e-mail security</label>
+  <description>Events from the EmpowSec SIEM connector: phishing simulations, reported e-mails, training, human-risk events and mail gateway verdicts. People appear by EmpowSec user id (or its hash under the strict privacy profile). Copyright (c) 2026 EmpowSec Corporation, MIT License.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="tr" searchWhenChanged="true">
+      <label>Time range</label>
+      <default>
+        <earliest>-30d@d</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Events over time by capability</title>
+      <chart>
+        <search>
+          <query><![CDATA[`empowsec_events` | timechart count by event.capability]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Events by type</title>
+      <table>
+        <search>
+          <query><![CDATA[`empowsec_events` | stats count as events latest(_time) as last_event by event.type event.severity | sort - events | convert ctime(last_event)]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Phishing simulation results per campaign (distinct attempts)</title>
+      <table>
+        <search>
+          <query><![CDATA[`empowsec_events` (event.type="phishing.delivery" OR event.type="phishing.opened" OR event.type="phishing.clicked" OR event.type="phishing.replied" OR event.type="phishing.reported")
+| stats dc(eval(if('event.type'=="phishing.delivery", empowsec_attempt, null()))) as delivered dc(eval(if('event.type'=="phishing.opened", empowsec_attempt, null()))) as opened dc(eval(if('event.type'=="phishing.clicked", empowsec_attempt, null()))) as clicked dc(eval(if('event.type'=="phishing.replied", empowsec_attempt, null()))) as replied dc(eval(if('event.type'=="phishing.reported", empowsec_attempt, null()))) as reported max(_time) as last_event by empowsec_campaign
+| eval click_rate_percent=if(delivered>0, round(100*clicked/delivered, 1), null()), report_rate_percent=if(delivered>0, round(100*reported/delivered, 1), null())
+| sort - last_event
+| convert ctime(last_event)]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Clicks, replies and reports over time (distinct attempts)</title>
+      <chart>
+        <search>
+          <query><![CDATA[`empowsec_events` (event.type="phishing.clicked" OR event.type="phishing.replied" OR event.type="phishing.reported") | timechart dc(empowsec_attempt) by event.type]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>People who clicked more than one simulation</title>
+      <table>
+        <search>
+          <query><![CDATA[`empowsec_events` event.type="phishing.clicked" | stats dc(empowsec_attempt) as clicked_simulations max(_time) as last_click by empowsec_user | where clicked_simulations>1 | sort - clicked_simulations | convert ctime(last_click)]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Reviewed reports by result (latest review per report)</title>
+      <chart>
+        <search>
+          <query><![CDATA[`empowsec_events` event.type="reported_email.reviewed" | dedup empowsec_report | stats count by evidence.payload.status]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Reports confirmed as real threats</title>
+      <table>
+        <search>
+          <query><![CDATA[`empowsec_events` event.type="reported_email.reviewed" evidence.payload.status="confirmed_threat" | dedup empowsec_report | stats count as reports max(_time) as last_review by evidence.payload.sender_email_hash evidence.payload.subject_hash | sort - reports | convert ctime(last_review)]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Training events over time</title>
+      <chart>
+        <search>
+          <query><![CDATA[`empowsec_events` event.capability="training" | timechart count by event.type]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Risk events by kind</title>
+      <table>
+        <search>
+          <query><![CDATA[`empowsec_events` event.type="risk.event_created" | stats count as events dc(empowsec_user) as people by evidence.payload.event_type evidence.payload.category | sort - events]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Mail verdicts over time (latest verdict per recipient; mail gateway customers only)</title>
+      <chart>
+        <search>
+          <query><![CDATA[`empowsec_events` event.type="mail.message_verdict" | dedup empowsec_recipient | timechart count by evidence.payload.verdict]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">area</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Threat categories</title>
+      <chart>
+        <search>
+          <query><![CDATA[`empowsec_events` (event.type="mail.message_verdict" OR event.type="mail.threat_detection") evidence.payload.threat_category=* | dedup empowsec_recipient | stats count by evidence.payload.threat_category]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Messages held in quarantine by type</title>
+      <chart>
+        <search>
+          <query><![CDATA[`empowsec_events` event.type="mail.quarantine_held" | timechart dc(empowsec_quarantine_item) by evidence.payload.quarantine_type]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Link protection failures by domain</title>
+      <table>
+        <search>
+          <query><![CDATA[`empowsec_events` event.type="mail.gateway_rewrite_failure" | stats count as failures values(evidence.payload.failure_code) as failure_codes max(_time) as last_seen by empowsec_recipient_domain | sort - failures | convert ctime(last_seen)]]></query>
+          <earliest>$tr.earliest$</earliest>
+          <latest>$tr.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+</form>

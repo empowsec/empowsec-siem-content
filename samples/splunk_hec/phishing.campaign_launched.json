@@ -1,0 +1,57 @@
+{
+  "time": 1797325200,
+  "host": "empowsec",
+  "source": "empowsec:governance",
+  "sourcetype": "_json",
+  "event": {
+    "schema": {
+      "name": "empowsec.governance.evidence",
+      "version": "2026-05-19",
+      "profile": "splunk_hec"
+    },
+    "tenant": {
+      "company_id": 1001
+    },
+    "event": {
+      "id": "01KCSAMPLE0000000000000001",
+      "type": "phishing.campaign_launched",
+      "capability": "phishing",
+      "source": "phishing",
+      "severity": "info",
+      "occurred_at": "2026-12-15T09:00:00.000000Z",
+      "ingested_at": "2026-12-15T09:00:02.000000Z",
+      "idempotency_key": "68c46cab7997cfbfb72cfca960dce7090ec835a5523d9700193f80f2b3e59a69"
+    },
+    "actor": {
+      "type": "system",
+      "id": "phishing_campaign",
+      "email_hash": null
+    },
+    "resource": {
+      "type": "phishing_campaign",
+      "id": "3101",
+      "key_hash": null,
+      "attributes": []
+    },
+    "evidence": {
+      "payload_hash": "611fec376ce0423703896bb3766b9e9c3760c74a7228fd396f6887954ddc3d34",
+      "payload": {
+        "campaign_id": 3101,
+        "template_id": 412,
+        "status": "sending",
+        "scheduled_at": "2026-12-15T09:00:00.000000Z",
+        "completed_at": null,
+        "sent_count": 0,
+        "open_count": 0,
+        "click_count": 0,
+        "report_count": 0
+      }
+    },
+    "privacy": {
+      "redaction_profile": "hash_redact",
+      "raw_field_families": [],
+      "full_message_exported": false,
+      "attachment_contents_exported": false
+    }
+  }
+}

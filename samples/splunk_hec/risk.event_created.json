@@ -1,0 +1,56 @@
+{
+  "time": 1797326140,
+  "host": "empowsec",
+  "source": "empowsec:governance",
+  "sourcetype": "_json",
+  "event": {
+    "schema": {
+      "name": "empowsec.governance.evidence",
+      "version": "2026-05-19",
+      "profile": "splunk_hec"
+    },
+    "tenant": {
+      "company_id": 1001
+    },
+    "event": {
+      "id": "01KCSAMPLE000000000000000D",
+      "type": "risk.event_created",
+      "capability": "risk",
+      "source": "risk",
+      "severity": "warning",
+      "occurred_at": "2026-12-15T09:15:40.000000Z",
+      "ingested_at": "2026-12-15T09:15:42.000000Z",
+      "idempotency_key": "9d89079b08585400d8155406c8af91255688641840ec2d126dee74ebacf7bcea"
+    },
+    "actor": {
+      "type": "user",
+      "id": "52001",
+      "email_hash": null
+    },
+    "resource": {
+      "type": "risk_event",
+      "id": "93001",
+      "key_hash": null,
+      "attributes": []
+    },
+    "evidence": {
+      "payload_hash": "7b1085442ebfe53c43ca5ce02f06f1a70654dba7c9f537413f83659253cbef18",
+      "payload": {
+        "risk_event_id": 93001,
+        "user_id": 52001,
+        "event_type": "clicked_phishing",
+        "category": "negative",
+        "base_points": 7,
+        "half_life_days": 45,
+        "source_type": "phishing_attempt",
+        "source_id": 450001
+      }
+    },
+    "privacy": {
+      "redaction_profile": "hash_redact",
+      "raw_field_families": [],
+      "full_message_exported": false,
+      "attachment_contents_exported": false
+    }
+  }
+}

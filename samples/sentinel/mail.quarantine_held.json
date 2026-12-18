@@ -1,0 +1,78 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "sentinel"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000F",
+    "type": "mail.quarantine_held",
+    "capability": "mail_security",
+    "source": "mail_gateway",
+    "severity": "critical",
+    "occurred_at": "2026-12-16T08:41:09.000000Z",
+    "ingested_at": "2026-12-16T08:41:11.000000Z",
+    "idempotency_key": "8b119dbcf6c011cb1d9df1ea2ac054016cf6fb8f4e063308bd8da236aac7274b"
+  },
+  "actor": {
+    "type": "system",
+    "id": "mail_gateway",
+    "email_hash": null
+  },
+  "resource": {
+    "type": "mail_quarantine_item",
+    "id": "660301",
+    "key_hash": "aa3ea1dbbc993cd45c70bbd65ceae227a2db745d71f3ec82696fda66d3a390fb",
+    "attributes": {
+      "mail_message_recipient_id": 990201,
+      "mail_quarantine_item_id": 660301,
+      "recipient_domain": "example.com"
+    }
+  },
+  "evidence": {
+    "payload_hash": "e42c1880c3ba64da69dfd28d9b62d9b625e6536cb44c31e5d13615d6133f9fce",
+    "payload": {
+      "gateway_event_id": "gw-evt-0000000000000001",
+      "mail_message_id": 880101,
+      "mail_message_recipient_id": 990201,
+      "gateway_message_id_hash": "3f2d1011e6809ab3f83a0ccc0d98bfd7deb13af327d721bf494943c93e3faa32",
+      "rfc_message_id_hash": "36edc43208b32ab19f32c1c55e970a685e656d9a7634ad6aaed53561645a87e3",
+      "sender_domain": "sender.example.net",
+      "subject_hash": "49dc4a2c45924f1009f37229775b05af957735664d610d9b9e197fbb508bca4b",
+      "recipient_email_hash": "1c90ae9cfca4c334a43cef3e50a1d53c54b482342d82a6fdc8c6c3fe4285c4eb",
+      "recipient_domain": "example.com",
+      "verdict": "quarantined",
+      "delivery_status": "quarantined",
+      "threat_category": "virus",
+      "spam_score": 6.4,
+      "rule_hits": [
+        "EXAMPLE_ATTACHMENT_MALWARE",
+        "EXAMPLE_SPF_FAIL"
+      ],
+      "policy_rule_id": null,
+      "policy_rule_action": null,
+      "policy_rule_symbol": null,
+      "message_size_bytes": 48213,
+      "received_at": "2026-12-16T08:41:05.000000Z",
+      "scan_finished_at": "2026-12-16T08:41:09.000000Z",
+      "quarantine_item_id": 660301,
+      "quarantine_type": "virus",
+      "quarantine_status": "held",
+      "content_sha256": "60c5fd613a4e3e2b7d0b24e8d42b4e71029e24dc0ddc06c0859627ad5f45a12c",
+      "content_size_bytes": 48213,
+      "held_at": "2026-12-16T08:41:09.000000Z"
+    }
+  },
+  "privacy": {
+    "redaction_profile": "hash_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  },
+  "TimeGenerated": "2026-12-16T08:41:09.000000Z",
+  "EventType": "mail.quarantine_held",
+  "CompanyId": 1001
+}

@@ -1,0 +1,36 @@
+id: 1ef6973e-e671-40b0-b9d8-e912b8f396b5
+name: EmpowSec - Reply to a phishing simulation
+description: |
+  A person replied to an EmpowSec phishing simulation. Replying to a phishing e-mail can disclose
+  information to an attacker (reconnaissance, business e-mail compromise). Follow up with the
+  person and consider training on reply-based attacks. The person is identified by EmpowSec user
+  id (EmpowSecUserKey).
+severity: Low
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Reconnaissance
+relevantTechniques:
+  - T1598
+query: |
+  EmpowSecGovernance_CL
+  | where EventType == "phishing.replied"
+  | where ingestion_time() > ago(1h)
+  | extend
+      UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash)),
+      AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),
+      CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash)),
+      RepliedAt = todatetime(Payload.replied_at)
+  | summarize arg_max(TimeGenerated, *) by AttemptKey
+  | project TimeGenerated, UserKey, AttemptKey, CampaignKey, RepliedAt, CompanyId, EventId
+customDetails:
+  EmpowSecUserKey: UserKey
+  EmpowSecCampaign: CampaignKey
+  EmpowSecCompanyId: CompanyId
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

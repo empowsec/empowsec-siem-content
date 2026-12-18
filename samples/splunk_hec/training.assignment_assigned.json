@@ -1,0 +1,58 @@
+{
+  "time": 1796112000,
+  "host": "empowsec",
+  "source": "empowsec:governance",
+  "sourcetype": "_json",
+  "event": {
+    "schema": {
+      "name": "empowsec.governance.evidence",
+      "version": "2026-05-19",
+      "profile": "splunk_hec"
+    },
+    "tenant": {
+      "company_id": 1001
+    },
+    "event": {
+      "id": "01KCSAMPLE0000000000000008",
+      "type": "training.assignment_assigned",
+      "capability": "training",
+      "source": "training",
+      "severity": "info",
+      "occurred_at": "2026-12-01T08:00:00.000000Z",
+      "ingested_at": "2026-12-01T08:00:02.000000Z",
+      "idempotency_key": "4aeb32004ec25712e161fc3a0cb15b65e8835ddef02f4da105456611b78909c1"
+    },
+    "actor": {
+      "type": "user",
+      "id": "52002",
+      "email_hash": null
+    },
+    "resource": {
+      "type": "assignment",
+      "id": "7301",
+      "key_hash": null,
+      "attributes": []
+    },
+    "evidence": {
+      "payload_hash": "7250395dbb2443400860c33608cb6f88809e9f17cd3c28711e2a26b397426b40",
+      "payload": {
+        "assignment_id": 7301,
+        "course_id": 210,
+        "user_id": 52002,
+        "status": "assigned",
+        "trigger_type": "manual",
+        "due_at": "2026-12-14T23:59:59.000000Z",
+        "completed_at": null,
+        "valid_until": null,
+        "is_exempt": false,
+        "escalated_at": null
+      }
+    },
+    "privacy": {
+      "redaction_profile": "hash_redact",
+      "raw_field_families": [],
+      "full_message_exported": false,
+      "attachment_contents_exported": false
+    }
+  }
+}

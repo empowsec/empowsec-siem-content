@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "empowsec_json"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE0000000000000007",
+    "type": "reported_email.reviewed",
+    "capability": "phishing",
+    "source": "reported_email",
+    "severity": "warning",
+    "occurred_at": "2026-12-16T11:20:00.000000Z",
+    "ingested_at": "2026-12-16T11:20:02.000000Z",
+    "idempotency_key": "aee18acee9da96918cc4c398d971611f4fbf2721f25232c5c8bc2c49d88c9753"
+  },
+  "actor": {
+    "type": "user",
+    "id": null,
+    "email_hash": null
+  },
+  "resource": {
+    "type": "reported_email",
+    "id": null,
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "49a5ed2541a2ad566f7c36e85a8b33f9d91f41a79976a1cdd8cfa2f304cae87a",
+    "payload": {
+      "reported_email_id_hash": "ada02680e214f4a148fba73212ee960b04603ca19b2a90bc2ec49a23c3a89eb6",
+      "user_id_hash": "b43da694baa1f4433910d08d268f9a6ed1ed62baaf046134a4023e8391ee13a2",
+      "classification": "phishing",
+      "status": "confirmed_threat",
+      "reporter_email_hash": "1b747c540803fa498a55d23b6b861af3675518273f7d1a71f814204e0560b6e4",
+      "sender_email_hash": "0e7bb07e3b4b28b9f0d8e41692a0e43a27b9adb9e0b15781f7aa9decb50292d6",
+      "subject_hash": "49dc4a2c45924f1009f37229775b05af957735664d610d9b9e197fbb508bca4b",
+      "reviewed_by_hash": "de6291cf84400cef67bf43130cbc4ad1f12beb2c03c2a28174c3db77c482dc3e",
+      "reviewed_at": "2026-12-16T11:20:00.000000Z"
+    }
+  },
+  "privacy": {
+    "redaction_profile": "strict_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  }
+}

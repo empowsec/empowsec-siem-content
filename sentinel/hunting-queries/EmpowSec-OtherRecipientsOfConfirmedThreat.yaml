@@ -1,0 +1,33 @@
+id: 78529b0a-5a68-4272-be8f-ca89af6e64db
+name: EmpowSec - Other recipients of a confirmed reported threat
+description: |
+  For e-mails that employees reported and EmpowSec reviewers confirmed as real threats, finds the
+  same messages (same sender address and subject) in Microsoft Defender for Office 365 e-mail logs
+  (table EmailEvents), so you can see who else received them and where they were delivered.
+  Requires the Microsoft Defender XDR connector with EmailEvents. EmpowSec sends the sender and
+  subject only as SHA-256 hashes; the query hashes the EmailEvents values the same way.
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailEvents
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  // external-columns: EmailEvents, Timestamp, SenderFromAddress, Subject, RecipientEmailAddress, NetworkMessageId, DeliveryAction, DeliveryLocation
+  let ConfirmedThreats = EmpowSecEvents
+      | where TimeGenerated > ago(7d)
+      | where EventType == "reported_email.reviewed" and Status == "confirmed_threat"
+      | extend SenderEmailHash = tostring(Payload.sender_email_hash)
+      | where isnotempty(SenderEmailHash) and isnotempty(SubjectHash)
+      | summarize ReviewedAt = max(TimeGenerated), Reports = dcount(ReportKey) by SenderEmailHash, SubjectHash;
+  EmailEvents
+  | where Timestamp > ago(14d)
+  | extend
+      SenderEmailHash = hash_sha256(tolower(trim(@"\s+", SenderFromAddress))),
+      SubjectHash = hash_sha256(trim(@"\s+", Subject))
+  | join kind=inner ConfirmedThreats on SenderEmailHash, SubjectHash
+  | project Timestamp, RecipientEmailAddress, SenderFromAddress, Subject, DeliveryAction, DeliveryLocation, NetworkMessageId, ReviewedAt, Reports
+  | order by Timestamp desc
+version: 1.0.0

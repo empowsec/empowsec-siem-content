@@ -1,0 +1,28 @@
+id: 8948e347-c4e5-4cdf-8690-08a466c11ec8
+name: EmpowSec - Phishing simulation results per campaign
+description: |
+  Delivered, opened, clicked, replied and reported simulations per campaign, with click and report
+  rates. Counts are distinct simulation attempts, so repeated events do not inflate them.
+requiredDataConnectors: []
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  EmpowSecEvents
+  | where TimeGenerated > ago(30d)
+  | where EventType in ("phishing.delivery", "phishing.opened", "phishing.clicked", "phishing.replied", "phishing.reported")
+  | summarize
+      Delivered = dcountif(AttemptKey, EventType == "phishing.delivery"),
+      Opened = dcountif(AttemptKey, EventType == "phishing.opened"),
+      Clicked = dcountif(AttemptKey, EventType == "phishing.clicked"),
+      Replied = dcountif(AttemptKey, EventType == "phishing.replied"),
+      Reported = dcountif(AttemptKey, EventType == "phishing.reported"),
+      FirstEvent = min(TimeGenerated),
+      LastEvent = max(TimeGenerated)
+      by CampaignKey
+  | extend
+      ClickRatePercent = iff(Delivered > 0, round(100.0 * Clicked / Delivered, 1), real(null)),
+      ReportRatePercent = iff(Delivered > 0, round(100.0 * Reported / Delivered, 1), real(null))
+  | order by LastEvent desc
+version: 1.0.0

@@ -1,0 +1,13 @@
+# Copyright (c) 2026 EmpowSec Corporation. MIT License.
+
+[]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = none
+
+# Field extraction and the macro are shared with all apps, so searches in the Search app see the
+# EmpowSec fields too.
+[props]
+export = system
+
+[macros]
+export = system

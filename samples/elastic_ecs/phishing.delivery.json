@@ -1,0 +1,74 @@
+{
+  "@timestamp": "2026-12-15T09:00:12.000000Z",
+  "event": {
+    "id": "01KCSAMPLE0000000000000002",
+    "kind": "event",
+    "category": [
+      "configuration"
+    ],
+    "type": [
+      "info"
+    ],
+    "dataset": "empowsec.governance",
+    "severity": "info"
+  },
+  "organization": {
+    "id": "1001"
+  },
+  "empowsec": {
+    "schema": {
+      "name": "empowsec.governance.evidence",
+      "version": "2026-05-19",
+      "profile": "elastic_ecs"
+    },
+    "tenant": {
+      "company_id": 1001
+    },
+    "event": {
+      "id": "01KCSAMPLE0000000000000002",
+      "type": "phishing.delivery",
+      "capability": "phishing",
+      "source": "phishing",
+      "severity": "info",
+      "occurred_at": "2026-12-15T09:00:12.000000Z",
+      "ingested_at": "2026-12-15T09:00:14.000000Z",
+      "idempotency_key": "5073e85789908aebf068440c0c35999f43f449d6fcc041955bc8e5d7fc5d4a5e"
+    },
+    "actor": {
+      "type": "user",
+      "id": "52001",
+      "email_hash": null
+    },
+    "resource": {
+      "type": "phishing_attempt",
+      "id": "450001",
+      "key_hash": null,
+      "attributes": []
+    },
+    "evidence": {
+      "payload_hash": "2362e57656bd103087100f4a25da14e512d563ed94cbe5fc47d126cfe99c55da",
+      "payload": {
+        "attempt_id": 450001,
+        "campaign_id": 3101,
+        "user_id": 52001,
+        "status": "sent",
+        "is_opened": false,
+        "is_clicked": false,
+        "is_reported": false,
+        "is_replied": false,
+        "sent_at": "2026-12-15T09:00:12.000000Z",
+        "opened_at": null,
+        "clicked_at": null,
+        "reported_at": null,
+        "replied_at": null,
+        "message_id_hash": "e817a5154113353c27bab406eb98b84c893b31af713d83eb680675153eb51848"
+      }
+    },
+    "privacy": {
+      "redaction_profile": "hash_redact",
+      "raw_field_families": [],
+      "full_message_exported": false,
+      "attachment_contents_exported": false
+    }
+  }
+}

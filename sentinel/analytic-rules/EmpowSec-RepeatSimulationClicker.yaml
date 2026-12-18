@@ -1,0 +1,43 @@
+id: e25830e2-7494-427a-ae77-ddf6d26a2212
+name: EmpowSec - Repeat phishing simulation clicker
+description: |
+  A person clicked the simulated link in three or more different EmpowSec phishing simulations
+  within 14 days. Repeat clickers are more likely to fall for a real phishing e-mail. Consider
+  targeted training, stricter protection for the account and a review of its recent sign-ins.
+  The person is identified by EmpowSec user id (EmpowSecUserKey); look the id up in EmpowSec.
+  Change the threshold in the first line of the query to suit your organization.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 1d
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  let ClickThreshold = 3;
+  EmpowSecGovernance_CL
+  | where EventType == "phishing.clicked"
+  | extend
+      Ingested = ingestion_time(),
+      UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash)),
+      AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),
+      CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash))
+  | summarize
+      ClickedSimulations = dcount(AttemptKey),
+      Campaigns = make_set(CampaignKey, 50),
+      FirstClick = min(TimeGenerated),
+      LastClick = max(TimeGenerated),
+      LastIngested = max(Ingested)
+      by UserKey, CompanyId
+  | where ClickedSimulations >= ClickThreshold and LastIngested > ago(1d)
+customDetails:
+  EmpowSecUserKey: UserKey
+  ClickedSimulations: ClickedSimulations
+  EmpowSecCompanyId: CompanyId
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

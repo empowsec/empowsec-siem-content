@@ -1,0 +1,41 @@
+id: 053587f8-b31c-4f46-bd35-3af6b2e3bb8f
+name: EmpowSec - Reported e-mail confirmed as a real threat
+description: |
+  An e-mail that an employee reported was reviewed in EmpowSec and confirmed as a real threat.
+  The message reached at least one mailbox, so other people may have received it too. Use the
+  sender and subject hashes to find the other recipients (see the hunting query "EmpowSec - Other
+  recipients of a confirmed reported threat") and remove the message from their mailboxes.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  EmpowSecGovernance_CL
+  | where EventType == "reported_email.reviewed"
+  | where ingestion_time() > ago(1h)
+  | where tostring(Payload.status) == "confirmed_threat"
+  | extend
+      ReportKey = coalesce(tostring(Payload.reported_email_id), tostring(Payload.reported_email_id_hash)),
+      ReporterUserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash)),
+      ReporterEmailHash = tostring(Payload.reporter_email_hash),
+      SenderEmailHash = tostring(Payload.sender_email_hash),
+      SubjectHash = tostring(Payload.subject_hash),
+      Classification = tostring(Payload.classification),
+      ReviewedAt = todatetime(Payload.reviewed_at)
+  | summarize arg_max(TimeGenerated, *) by ReportKey
+  | project TimeGenerated, ReportKey, ReporterUserKey, ReporterEmailHash, SenderEmailHash, SubjectHash, Classification, ReviewedAt, CompanyId
+customDetails:
+  EmpowSecReport: ReportKey
+  SenderEmailHash: SenderEmailHash
+  SubjectHash: SubjectHash
+  ReporterEmailHash: ReporterEmailHash
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

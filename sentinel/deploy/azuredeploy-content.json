@@ -1,0 +1,408 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "EmpowSec SIEM content for Microsoft Sentinel: workbook, EmpowSecEvents function, hunting queries and analytic rules. Deploy azuredeploy-ingestion.json first. Copyright (c) 2026 EmpowSec Corporation, MIT License.",
+    "author": "EmpowSec Corporation"
+  },
+  "parameters": {
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Log Analytics workspace (with Microsoft Sentinel) in this resource group."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Region for the workbook."
+      }
+    },
+    "workbookDisplayName": {
+      "type": "string",
+      "defaultValue": "EmpowSec security awareness and e-mail security",
+      "metadata": {
+        "description": "Name of the workbook."
+      }
+    },
+    "enableAnalyticRules": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Create the analytic rules enabled."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/workbooks",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, parameters('workspaceName'), 'empowsec-governance-workbook')]",
+      "location": "[parameters('location')]",
+      "kind": "shared",
+      "properties": {
+        "displayName": "[parameters('workbookDisplayName')]",
+        "serializedData": "{\"version\":\"Notebook/1.0\",\"items\":[{\"type\":1,\"content\":{\"json\":\"## EmpowSec security awareness and e-mail security\\nEvents sent by the EmpowSec SIEM connector to the table `EmpowSecGovernance_CL`: phishing simulation results, reported e-mails, training, human-risk events and mail gateway verdicts. People appear by EmpowSec user id (or its hash under the strict privacy profile).\"},\"name\":\"header\"},{\"type\":9,\"content\":{\"version\":\"KqlParameterItem/1.0\",\"crossComponentResources\":[],\"parameters\":[{\"id\":\"2f0e6a3c-3f5d-4f1e-9a5e-6b1d0d4c7a10\",\"version\":\"KqlParameterItem/1.0\",\"name\":\"TimeRange\",\"label\":\"Time range\",\"type\":4,\"isRequired\":true,\"value\":{\"durationMs\":2592000000},\"typeSettings\":{\"selectableValues\":[{\"durationMs\":86400000},{\"durationMs\":604800000},{\"durationMs\":1209600000},{\"durationMs\":2592000000},{\"durationMs\":7776000000}],\"allowCustom\":true}}],\"style\":\"pills\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\"},\"name\":\"parameters\"},{\"type\":11,\"content\":{\"version\":\"LinkItem/1.0\",\"style\":\"tabs\",\"links\":[{\"id\":\"tab-overview\",\"cellValue\":\"Tab\",\"linkTarget\":\"parameter\",\"linkLabel\":\"Overview\",\"subTarget\":\"overview\",\"style\":\"link\"},{\"id\":\"tab-phishing\",\"cellValue\":\"Tab\",\"linkTarget\":\"parameter\",\"linkLabel\":\"Phishing simulations\",\"subTarget\":\"phishing\",\"style\":\"link\"},{\"id\":\"tab-reported\",\"cellValue\":\"Tab\",\"linkTarget\":\"parameter\",\"linkLabel\":\"Reported e-mails\",\"subTarget\":\"reported\",\"style\":\"link\"},{\"id\":\"tab-training\",\"cellValue\":\"Tab\",\"linkTarget\":\"parameter\",\"linkLabel\":\"Training and risk\",\"subTarget\":\"training\",\"style\":\"link\"},{\"id\":\"tab-mail\",\"cellValue\":\"Tab\",\"linkTarget\":\"parameter\",\"linkLabel\":\"Mail gateway\",\"subTarget\":\"mail\",\"style\":\"link\"}]},\"name\":\"tabs\"},{\"type\":12,\"content\":{\"version\":\"NotebookGroup/1.0\",\"groupType\":\"editable\",\"title\":\"Overview\",\"items\":[{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| summarize Events = count() by Capability, bin(TimeGenerated, {TimeRange:grain})\",\"size\":0,\"title\":\"Events over time by capability\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"timechart\"},\"customWidth\":\"100\",\"name\":\"events-by-capability\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| summarize Events = count(), LastEvent = max(TimeGenerated) by EventType, Severity\\n| order by Events desc\",\"size\":0,\"title\":\"Events by type\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"50\",\"name\":\"events-by-type\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| extend Ingested = ingestion_time()\\n| extend DelayMinutes = datetime_diff(\\\"minute\\\", Ingested, IngestedAt)\\n| summarize Events = count(), MedianDelayMinutes = percentile(DelayMinutes, 50), P95DelayMinutes = percentile(DelayMinutes, 95), LastIngested = max(Ingested) by Capability\",\"size\":0,\"title\":\"Delivery delay (minutes from EmpowSec to this workspace)\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"50\",\"name\":\"delivery-delay\"}]},\"conditionalVisibility\":{\"parameterName\":\"Tab\",\"comparison\":\"isEqualTo\",\"value\":\"overview\"},\"name\":\"group-overview\"},{\"type\":12,\"content\":{\"version\":\"NotebookGroup/1.0\",\"groupType\":\"editable\",\"title\":\"Phishing simulations\",\"items\":[{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType in (\\\"phishing.delivery\\\", \\\"phishing.opened\\\", \\\"phishing.clicked\\\", \\\"phishing.replied\\\", \\\"phishing.reported\\\")\\n| extend\\n    AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),\\n    CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash)),\\n    UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash))\\n| summarize\\n    Delivered = dcountif(AttemptKey, EventType == \\\"phishing.delivery\\\"),\\n    Opened = dcountif(AttemptKey, EventType == \\\"phishing.opened\\\"),\\n    Clicked = dcountif(AttemptKey, EventType == \\\"phishing.clicked\\\"),\\n    Replied = dcountif(AttemptKey, EventType == \\\"phishing.replied\\\"),\\n    Reported = dcountif(AttemptKey, EventType == \\\"phishing.reported\\\"),\\n    LastEvent = max(TimeGenerated)\\n    by CampaignKey\\n| extend\\n    ClickRatePercent = iff(Delivered > 0, round(100.0 * Clicked / Delivered, 1), real(null)),\\n    ReportRatePercent = iff(Delivered > 0, round(100.0 * Reported / Delivered, 1), real(null))\\n| order by LastEvent desc\",\"size\":0,\"title\":\"Simulation results per campaign (distinct attempts)\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"100\",\"name\":\"campaign-funnel\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType in (\\\"phishing.clicked\\\", \\\"phishing.replied\\\", \\\"phishing.reported\\\")\\n| extend\\n    AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),\\n    CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash)),\\n    UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash))\\n| summarize Attempts = dcount(AttemptKey) by EventType, bin(TimeGenerated, {TimeRange:grain})\",\"size\":0,\"title\":\"Clicks, replies and reports over time\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"timechart\"},\"customWidth\":\"50\",\"name\":\"phishing-over-time\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"phishing.clicked\\\"\\n| extend\\n    AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),\\n    CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash)),\\n    UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash))\\n| summarize ClickedSimulations = dcount(AttemptKey), LastClick = max(TimeGenerated) by UserKey\\n| where ClickedSimulations > 1\\n| order by ClickedSimulations desc, LastClick desc\",\"size\":0,\"title\":\"People who clicked more than one simulation\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"50\",\"name\":\"repeat-clickers\"}]},\"conditionalVisibility\":{\"parameterName\":\"Tab\",\"comparison\":\"isEqualTo\",\"value\":\"phishing\"},\"name\":\"group-phishing\"},{\"type\":12,\"content\":{\"version\":\"NotebookGroup/1.0\",\"groupType\":\"editable\",\"title\":\"Reported e-mails\",\"items\":[{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"reported_email.reviewed\\\"\\n| extend ReportKey = coalesce(tostring(Payload.reported_email_id), tostring(Payload.reported_email_id_hash)), Status = tostring(Payload.status)\\n| summarize arg_max(TimeGenerated, Status) by ReportKey\\n| summarize Reports = count() by Status\",\"size\":0,\"title\":\"Reviewed reports by result (latest review per report)\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"piechart\"},\"customWidth\":\"50\",\"name\":\"reported-by-status\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"reported_email.reviewed\\\"\\n| extend ReportKey = coalesce(tostring(Payload.reported_email_id), tostring(Payload.reported_email_id_hash)), Classification = tostring(Payload.classification)\\n| summarize Reports = dcount(ReportKey) by Classification, bin(TimeGenerated, {TimeRange:grain})\",\"size\":0,\"title\":\"Reviewed reports over time by classification chosen by the reporter\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"barchart\"},\"customWidth\":\"50\",\"name\":\"reported-over-time\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"reported_email.reviewed\\\" and tostring(Payload.status) == \\\"confirmed_threat\\\"\\n| extend ReportKey = coalesce(tostring(Payload.reported_email_id), tostring(Payload.reported_email_id_hash)),\\n    SenderEmailHash = tostring(Payload.sender_email_hash), SubjectHash = tostring(Payload.subject_hash)\\n| summarize arg_max(TimeGenerated, SenderEmailHash, SubjectHash) by ReportKey\\n| summarize Reports = count(), LastReview = max(TimeGenerated) by SenderEmailHash, SubjectHash\\n| order by Reports desc\",\"size\":0,\"title\":\"Reports confirmed as real threats\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"100\",\"name\":\"confirmed-threats\"}]},\"conditionalVisibility\":{\"parameterName\":\"Tab\",\"comparison\":\"isEqualTo\",\"value\":\"reported\"},\"name\":\"group-reported\"},{\"type\":12,\"content\":{\"version\":\"NotebookGroup/1.0\",\"groupType\":\"editable\",\"title\":\"Training and risk\",\"items\":[{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where Capability == \\\"training\\\"\\n| summarize Events = count() by EventType, bin(TimeGenerated, {TimeRange:grain})\",\"size\":0,\"title\":\"Training events over time\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"barchart\"},\"customWidth\":\"50\",\"name\":\"training-over-time\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType in (\\\"training.assignment_overdue\\\", \\\"training.assignment_escalated\\\")\\n| extend CourseKey = coalesce(tostring(Payload.course_id), tostring(Payload.course_id_hash)),\\n    AssignmentKey = coalesce(tostring(Payload.assignment_id), tostring(Payload.assignment_id_hash))\\n| summarize Overdue = dcountif(AssignmentKey, EventType == \\\"training.assignment_overdue\\\"), Escalated = dcountif(AssignmentKey, EventType == \\\"training.assignment_escalated\\\") by CourseKey\\n| order by Overdue desc\",\"size\":0,\"title\":\"Courses with the most overdue or escalated assignments\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"50\",\"name\":\"training-overdue-courses\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"risk.event_created\\\"\\n| extend RiskCategory = tostring(Payload.category)\\n| summarize Events = count() by RiskCategory, bin(TimeGenerated, {TimeRange:grain})\",\"size\":0,\"title\":\"Risk events over time (negative and positive)\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"timechart\"},\"customWidth\":\"50\",\"name\":\"risk-over-time\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"risk.event_created\\\"\\n| extend RiskEventType = tostring(Payload.event_type), RiskCategory = tostring(Payload.category)\\n| summarize Events = count(), People = dcount(coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash))) by RiskEventType, RiskCategory\\n| order by Events desc\",\"size\":0,\"title\":\"Risk events by kind\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"50\",\"name\":\"risk-kinds\"}]},\"conditionalVisibility\":{\"parameterName\":\"Tab\",\"comparison\":\"isEqualTo\",\"value\":\"training\"},\"name\":\"group-training\"},{\"type\":12,\"content\":{\"version\":\"NotebookGroup/1.0\",\"groupType\":\"editable\",\"title\":\"Mail gateway (only with the EmpowSec mail gateway)\",\"items\":[{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"mail.message_verdict\\\"\\n| extend\\n    RecipientKey = coalesce(tostring(Payload.mail_message_recipient_id), tostring(Payload.mail_message_recipient_id_hash)),\\n    Verdict = tostring(Payload.verdict),\\n    ThreatCategory = tostring(Payload.threat_category)\\n| summarize arg_max(TimeGenerated, Verdict) by RecipientKey\\n| summarize Recipients = count() by Verdict, bin(TimeGenerated, {TimeRange:grain})\",\"size\":0,\"title\":\"Mail verdicts over time (latest verdict per recipient)\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"timechart\"},\"customWidth\":\"100\",\"name\":\"mail-verdicts\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType in (\\\"mail.message_verdict\\\", \\\"mail.threat_detection\\\")\\n| extend\\n    RecipientKey = coalesce(tostring(Payload.mail_message_recipient_id), tostring(Payload.mail_message_recipient_id_hash)),\\n    Verdict = tostring(Payload.verdict),\\n    ThreatCategory = tostring(Payload.threat_category)\\n| where isnotempty(ThreatCategory)\\n| summarize arg_max(TimeGenerated, ThreatCategory) by RecipientKey\\n| summarize Recipients = count() by ThreatCategory\",\"size\":0,\"title\":\"Threat categories\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"piechart\"},\"customWidth\":\"50\",\"name\":\"mail-threat-categories\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"mail.quarantine_held\\\"\\n| extend QuarantineType = tostring(Payload.quarantine_type),\\n    QuarantineKey = coalesce(tostring(Payload.quarantine_item_id), tostring(Payload.quarantine_item_id_hash))\\n| summarize Held = dcount(QuarantineKey) by QuarantineType, bin(TimeGenerated, {TimeRange:grain})\",\"size\":0,\"title\":\"Messages held in quarantine by type\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"barchart\"},\"customWidth\":\"50\",\"name\":\"mail-quarantine\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType in (\\\"mail.message_verdict\\\", \\\"mail.threat_detection\\\")\\n| extend\\n    RecipientKey = coalesce(tostring(Payload.mail_message_recipient_id), tostring(Payload.mail_message_recipient_id_hash)),\\n    Verdict = tostring(Payload.verdict),\\n    ThreatCategory = tostring(Payload.threat_category)\\n| where isnotempty(ThreatCategory)\\n| extend SenderDomain = coalesce(tostring(Payload.sender_domain), tostring(Payload.sender_domain_hash))\\n| summarize Recipients = dcount(RecipientKey), ThreatCategories = make_set(ThreatCategory, 10), LastSeen = max(TimeGenerated) by SenderDomain\\n| order by Recipients desc\\n| take 25\",\"size\":0,\"title\":\"Sender domains with the most threat verdicts\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"50\",\"name\":\"mail-top-senders\"},{\"type\":3,\"content\":{\"version\":\"KqlItem/1.0\",\"query\":\"EmpowSecGovernance_CL\\n| where TimeGenerated {TimeRange}\\n| where EventType == \\\"mail.gateway_rewrite_failure\\\"\\n| extend RecipientDomain = coalesce(tostring(Payload.recipient_domain), tostring(Payload.recipient_domain_hash)),\\n    FailOpen = tobool(Payload.fail_open), FailureCode = tostring(Payload.failure_code)\\n| summarize Failures = count(), FailOpenCount = countif(FailOpen), FailureCodes = make_set(FailureCode, 10), LastSeen = max(TimeGenerated) by RecipientDomain\\n| order by Failures desc\",\"size\":0,\"title\":\"Link protection failures by domain\",\"timeContextFromParameter\":\"TimeRange\",\"queryType\":0,\"resourceType\":\"microsoft.operationalinsights/workspaces\",\"visualization\":\"table\"},\"customWidth\":\"50\",\"name\":\"mail-rewrite-failures\"}]},\"conditionalVisibility\":{\"parameterName\":\"Tab\",\"comparison\":\"isEqualTo\",\"value\":\"mail\"},\"name\":\"group-mail\"}],\"fallbackResourceIds\":[],\"fromTemplateId\":\"sentinel-EmpowSecGovernance\",\"$schema\":\"https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json\"}",
+        "version": "1.0",
+        "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+        "category": "sentinel"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-function-empowsecevents')]",
+      "properties": {
+        "category": "EmpowSec",
+        "displayName": "EmpowSec governance events (deduplicated and normalized)",
+        "query": "EmpowSecGovernance_CL\n| summarize arg_max(IngestedAt, *) by EventId\n| extend\n    UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash), iff(ActorType == \"user\", ActorId, \"\")),\n    AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),\n    CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash)),\n    CourseKey = coalesce(tostring(Payload.course_id), tostring(Payload.course_id_hash)),\n    AssignmentKey = coalesce(tostring(Payload.assignment_id), tostring(Payload.assignment_id_hash)),\n    ReportKey = coalesce(tostring(Payload.reported_email_id), tostring(Payload.reported_email_id_hash)),\n    Status = tostring(Payload.status),\n    RiskEventType = tostring(Payload.event_type),\n    RiskCategory = tostring(Payload.category),\n    RecipientKey = coalesce(tostring(Payload.mail_message_recipient_id), tostring(Payload.mail_message_recipient_id_hash)),\n    RecipientDomain = coalesce(tostring(Payload.recipient_domain), tostring(Payload.recipient_domain_hash)),\n    RecipientEmailHash = tostring(Payload.recipient_email_hash),\n    SenderDomain = coalesce(tostring(Payload.sender_domain), tostring(Payload.sender_domain_hash)),\n    SubjectHash = tostring(Payload.subject_hash),\n    Verdict = tostring(Payload.verdict),\n    DeliveryStatus = tostring(Payload.delivery_status),\n    ThreatCategory = tostring(Payload.threat_category),\n    QuarantineType = tostring(Payload.quarantine_type)\n",
+        "functionAlias": "EmpowSecEvents",
+        "version": 2
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-8948e347-c4e5-4cdf-8690-08a466c11ec8')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - Phishing simulation results per campaign",
+        "query": "EmpowSecEvents\n| where TimeGenerated > ago(30d)\n| where EventType in (\"phishing.delivery\", \"phishing.opened\", \"phishing.clicked\", \"phishing.replied\", \"phishing.reported\")\n| summarize\n    Delivered = dcountif(AttemptKey, EventType == \"phishing.delivery\"),\n    Opened = dcountif(AttemptKey, EventType == \"phishing.opened\"),\n    Clicked = dcountif(AttemptKey, EventType == \"phishing.clicked\"),\n    Replied = dcountif(AttemptKey, EventType == \"phishing.replied\"),\n    Reported = dcountif(AttemptKey, EventType == \"phishing.reported\"),\n    FirstEvent = min(TimeGenerated),\n    LastEvent = max(TimeGenerated)\n    by CampaignKey\n| extend\n    ClickRatePercent = iff(Delivered > 0, round(100.0 * Clicked / Delivered, 1), real(null)),\n    ReportRatePercent = iff(Delivered > 0, round(100.0 * Reported / Delivered, 1), real(null))\n| order by LastEvent desc\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Delivered, opened, clicked, replied and reported simulations per campaign, with click and report\nrates. Counts are distinct simulation attempts, so repeated events do not inflate them."
+          },
+          {
+            "name": "tactics",
+            "value": "InitialAccess"
+          },
+          {
+            "name": "techniques",
+            "value": "T1566"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-2a7b3a17-cb39-4787-85a7-13809c25b045')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - People who clicked simulations but never reported one",
+        "query": "EmpowSecEvents\n| where TimeGenerated > ago(90d)\n| where EventType in (\"phishing.clicked\", \"phishing.reported\")\n| summarize\n    Clicked = dcountif(AttemptKey, EventType == \"phishing.clicked\"),\n    Reported = dcountif(AttemptKey, EventType == \"phishing.reported\"),\n    LastClick = maxif(TimeGenerated, EventType == \"phishing.clicked\")\n    by UserKey\n| where Clicked > 0 and Reported == 0\n| order by Clicked desc, LastClick desc\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "People who clicked at least one phishing simulation in the last 90 days and did not report any\nsimulation in that time. Reporting is the behaviour you want; these people are candidates for\ntraining on how to report suspicious e-mail."
+          },
+          {
+            "name": "tactics",
+            "value": "InitialAccess"
+          },
+          {
+            "name": "techniques",
+            "value": "T1566"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-3128b184-fe26-40ea-b6da-b740d0d87e38')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - Event delivery delay",
+        "query": "EmpowSecGovernance_CL\n| where TimeGenerated > ago(7d)\n| extend Ingested = ingestion_time()\n| extend DelayMinutes = datetime_diff(\"minute\", Ingested, IngestedAt)\n| summarize\n    Events = count(),\n    MedianDelayMinutes = percentile(DelayMinutes, 50),\n    P95DelayMinutes = percentile(DelayMinutes, 95),\n    LastEvent = max(TimeGenerated),\n    LastIngested = max(Ingested)\n    by Capability\n| order by Capability asc\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "How long EmpowSec events take to arrive in this workspace (from the time EmpowSec recorded them\nto the time Log Analytics ingested them), per capability over the last 7 days, and when each\ncapability last sent an event. Use it to check that the connector is working."
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-6248fdfb-4351-4082-abbd-5c032a79e111')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - Mail gateway threats per directory user",
+        "query": "// external-columns: IdentityInfo, AccountUPN, MailAddress, AccountDisplayName, AccountObjectId, Department\nlet Directory = IdentityInfo\n    | where TimeGenerated > ago(14d)\n    | summarize arg_max(TimeGenerated, *) by AccountObjectId\n    | mv-expand Address = pack_array(AccountUPN, MailAddress) to typeof(string)\n    | where isnotempty(Address)\n    | extend RecipientEmailHash = hash_sha256(tolower(trim(@\"\\s+\", Address)))\n    | distinct RecipientEmailHash, AccountUPN, AccountDisplayName, Department;\nEmpowSecEvents\n| where TimeGenerated > ago(30d)\n| where EventType in (\"mail.message_verdict\", \"mail.threat_detection\")\n| where isnotempty(ThreatCategory) and isnotempty(RecipientEmailHash)\n| summarize arg_max(TimeGenerated, Verdict, ThreatCategory) by RecipientKey, RecipientEmailHash\n| join kind=leftouter Directory on RecipientEmailHash\n| summarize\n    Messages = count(),\n    ThreatCategories = make_set(ThreatCategory, 10),\n    Verdicts = make_set(Verdict, 10),\n    LastSeen = max(TimeGenerated)\n    by RecipientEmailHash, AccountUPN, AccountDisplayName, Department\n| order by Messages desc\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Maps the hashed recipient addresses of EmpowSec mail gateway threat verdicts to users in your\ndirectory (IdentityInfo, from the UEBA feature) by hashing their e-mail addresses the same way\nEmpowSec does. Shows who received the most messages with a threat category in the last 30 days.\nA person whose mailbox address differs from the addresses in IdentityInfo is not matched."
+          },
+          {
+            "name": "tactics",
+            "value": "InitialAccess"
+          },
+          {
+            "name": "techniques",
+            "value": "T1566"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-657cd923-bed0-4c67-a1a5-1e0d6cb29f31')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - People with the most negative risk events",
+        "query": "EmpowSecEvents\n| where TimeGenerated > ago(30d)\n| where EventType == \"risk.event_created\" and RiskCategory == \"negative\"\n| summarize\n    NegativeEvents = count(),\n    Kinds = make_set(RiskEventType, 20),\n    LastEvent = max(TimeGenerated)\n    by UserKey\n| order by NegativeEvents desc\n| take 50\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "People with the most negative human-risk events (for example clicked or replied to a simulation,\noverdue training, failed quiz) in the last 30 days, with the kinds of events. This counts events;\nit is not the EmpowSec risk score."
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-78529b0a-5a68-4272-be8f-ca89af6e64db')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - Other recipients of a confirmed reported threat",
+        "query": "// external-columns: EmailEvents, Timestamp, SenderFromAddress, Subject, RecipientEmailAddress, NetworkMessageId, DeliveryAction, DeliveryLocation\nlet ConfirmedThreats = EmpowSecEvents\n    | where TimeGenerated > ago(7d)\n    | where EventType == \"reported_email.reviewed\" and Status == \"confirmed_threat\"\n    | extend SenderEmailHash = tostring(Payload.sender_email_hash)\n    | where isnotempty(SenderEmailHash) and isnotempty(SubjectHash)\n    | summarize ReviewedAt = max(TimeGenerated), Reports = dcount(ReportKey) by SenderEmailHash, SubjectHash;\nEmailEvents\n| where Timestamp > ago(14d)\n| extend\n    SenderEmailHash = hash_sha256(tolower(trim(@\"\\s+\", SenderFromAddress))),\n    SubjectHash = hash_sha256(trim(@\"\\s+\", Subject))\n| join kind=inner ConfirmedThreats on SenderEmailHash, SubjectHash\n| project Timestamp, RecipientEmailAddress, SenderFromAddress, Subject, DeliveryAction, DeliveryLocation, NetworkMessageId, ReviewedAt, Reports\n| order by Timestamp desc\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "For e-mails that employees reported and EmpowSec reviewers confirmed as real threats, finds the\nsame messages (same sender address and subject) in Microsoft Defender for Office 365 e-mail logs\n(table EmailEvents), so you can see who else received them and where they were delivered.\nRequires the Microsoft Defender XDR connector with EmailEvents. EmpowSec sends the sender and\nsubject only as SHA-256 hashes; the query hashes the EmailEvents values the same way."
+          },
+          {
+            "name": "tactics",
+            "value": "InitialAccess"
+          },
+          {
+            "name": "techniques",
+            "value": "T1566"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-1891a7cc-a7b2-4a9c-950c-a4a80199b539')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - Overdue and escalated training",
+        "query": "EmpowSecEvents\n| where TimeGenerated > ago(30d)\n| where EventType in (\"training.assignment_overdue\", \"training.assignment_escalated\", \"training.assignment_completed\", \"training.assignment_exempted\")\n| summarize\n    LastChange = max(TimeGenerated),\n    Overdue = countif(EventType == \"training.assignment_overdue\"),\n    Escalated = countif(EventType == \"training.assignment_escalated\"),\n    Closed = countif(EventType in (\"training.assignment_completed\", \"training.assignment_exempted\")),\n    DueAt = take_any(todatetime(Payload.due_at))\n    by AssignmentKey, UserKey, CourseKey\n| where (Overdue > 0 or Escalated > 0) and Closed == 0\n| order by Escalated desc, DueAt asc\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Training assignments that became overdue or were escalated in the last 30 days and have no\ncompletion event since. Useful to follow up with people whose accounts are also involved in\nother alerts."
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(parameters('workspaceName'), '/empowsec-hunting-4cb57121-a452-41a7-8db9-93b5082242a0')]",
+      "properties": {
+        "category": "Hunting Queries",
+        "displayName": "EmpowSec - In-depth threat analysis results",
+        "query": "EmpowSecEvents\n| where TimeGenerated > ago(7d)\n| where EventType == \"mail.threat_detection\"\n| summarize arg_max(TimeGenerated, Verdict, DeliveryStatus, ThreatCategory, SenderDomain, SubjectHash, RecipientDomain, RecipientEmailHash) by RecipientKey\n| extend ReachedMailbox = Verdict in (\"delivered\", \"tagged\") or DeliveryStatus == \"delivered\"\n| order by ReachedMailbox desc, TimeGenerated desc\n",
+        "version": 2,
+        "tags": [
+          {
+            "name": "description",
+            "value": "Results of the mail gateway's in-depth threat analysis (event mail.threat_detection) in the last\n7 days, with the verdict and delivery status of each recipient. Recipients whose message was\ndelivered or tagged deserve a closer look."
+          },
+          {
+            "name": "tactics",
+            "value": "InitialAccess"
+          },
+          {
+            "name": "techniques",
+            "value": "T1566"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2023-02-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspaceName'))]",
+      "name": "7e7c8ecb-7a6c-49f5-864d-d196c4f1ae14",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "EmpowSec - Mail gateway could not protect links",
+        "description": "The EmpowSec mail gateway reported that it could not rewrite the links of messages for one of\nyour domains, so link protection was not applied to those messages. When FailOpenCount is above\nzero, messages were delivered without rewritten links. Check the gateway status in EmpowSec and\ncontact EmpowSec support if the failures continue.",
+        "severity": "Medium",
+        "enabled": "[parameters('enableAnalyticRules')]",
+        "query": "EmpowSecGovernance_CL\n| where EventType == \"mail.gateway_rewrite_failure\"\n| extend\n    Ingested = ingestion_time(),\n    RecipientDomain = coalesce(tostring(Payload.recipient_domain), tostring(Payload.recipient_domain_hash)),\n    FailureCode = tostring(Payload.failure_code),\n    Stage = tostring(Payload.stage),\n    FailOpen = tobool(Payload.fail_open)\n| summarize\n    Failures = count(),\n    FailOpenCount = countif(FailOpen),\n    FailureCodes = make_set(FailureCode, 10),\n    Stages = make_set(Stage, 10),\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    LastIngested = max(Ingested)\n    by RecipientDomain, CompanyId\n| where LastIngested > ago(1h)\n",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P1D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionDuration": "PT5H",
+        "suppressionEnabled": false,
+        "tactics": [],
+        "techniques": [],
+        "customDetails": {
+          "RecipientDomain": "RecipientDomain",
+          "Failures": "Failures",
+          "FailOpenCount": "FailOpenCount"
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "AlertPerResult"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2023-02-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspaceName'))]",
+      "name": "531a86fa-9e24-4342-aa14-5a8375fdd70e",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "EmpowSec - Malware sent to several recipients",
+        "description": "The EmpowSec mail gateway classified messages with the same sender domain and subject as\nmalware (threat category \"virus\") for three or more recipients within a day. This points to a\nmalware campaign aimed at your organization. Check the verdicts (quarantined, rejected or\nblocked messages did not reach the mailbox) and look for related messages that were delivered.",
+        "severity": "Medium",
+        "enabled": "[parameters('enableAnalyticRules')]",
+        "query": "let RecipientThreshold = 3;\nEmpowSecGovernance_CL\n| where EventType in (\"mail.message_verdict\", \"mail.threat_detection\")\n| where tostring(Payload.threat_category) == \"virus\"\n| extend\n    Ingested = ingestion_time(),\n    SenderDomain = coalesce(tostring(Payload.sender_domain), tostring(Payload.sender_domain_hash)),\n    SubjectHash = tostring(Payload.subject_hash),\n    RecipientKey = coalesce(tostring(Payload.mail_message_recipient_id), tostring(Payload.mail_message_recipient_id_hash)),\n    RecipientDomain = coalesce(tostring(Payload.recipient_domain), tostring(Payload.recipient_domain_hash)),\n    Verdict = tostring(Payload.verdict)\n| summarize\n    Recipients = dcount(RecipientKey),\n    Verdicts = make_set(Verdict, 10),\n    RecipientDomains = make_set(RecipientDomain, 10),\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    LastIngested = max(Ingested)\n    by SenderDomain, SubjectHash, CompanyId\n| where Recipients >= RecipientThreshold and LastIngested > ago(1h)\n",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P1D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionDuration": "PT5H",
+        "suppressionEnabled": false,
+        "tactics": [
+          "InitialAccess"
+        ],
+        "techniques": [
+          "T1566"
+        ],
+        "customDetails": {
+          "SenderDomain": "SenderDomain",
+          "SubjectHash": "SubjectHash",
+          "Recipients": "Recipients"
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "AlertPerResult"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2023-02-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspaceName'))]",
+      "name": "e25830e2-7494-427a-ae77-ddf6d26a2212",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "EmpowSec - Repeat phishing simulation clicker",
+        "description": "A person clicked the simulated link in three or more different EmpowSec phishing simulations\nwithin 14 days. Repeat clickers are more likely to fall for a real phishing e-mail. Consider\ntargeted training, stricter protection for the account and a review of its recent sign-ins.\nThe person is identified by EmpowSec user id (EmpowSecUserKey); look the id up in EmpowSec.\nChange the threshold in the first line of the query to suit your organization.",
+        "severity": "Medium",
+        "enabled": "[parameters('enableAnalyticRules')]",
+        "query": "let ClickThreshold = 3;\nEmpowSecGovernance_CL\n| where EventType == \"phishing.clicked\"\n| extend\n    Ingested = ingestion_time(),\n    UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash)),\n    AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),\n    CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash))\n| summarize\n    ClickedSimulations = dcount(AttemptKey),\n    Campaigns = make_set(CampaignKey, 50),\n    FirstClick = min(TimeGenerated),\n    LastClick = max(TimeGenerated),\n    LastIngested = max(Ingested)\n    by UserKey, CompanyId\n| where ClickedSimulations >= ClickThreshold and LastIngested > ago(1d)\n",
+        "queryFrequency": "P1D",
+        "queryPeriod": "P14D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionDuration": "PT5H",
+        "suppressionEnabled": false,
+        "tactics": [
+          "InitialAccess"
+        ],
+        "techniques": [
+          "T1566"
+        ],
+        "customDetails": {
+          "EmpowSecUserKey": "UserKey",
+          "ClickedSimulations": "ClickedSimulations",
+          "EmpowSecCompanyId": "CompanyId"
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "AlertPerResult"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2023-02-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspaceName'))]",
+      "name": "053587f8-b31c-4f46-bd35-3af6b2e3bb8f",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "EmpowSec - Reported e-mail confirmed as a real threat",
+        "description": "An e-mail that an employee reported was reviewed in EmpowSec and confirmed as a real threat.\nThe message reached at least one mailbox, so other people may have received it too. Use the\nsender and subject hashes to find the other recipients (see the hunting query \"EmpowSec - Other\nrecipients of a confirmed reported threat\") and remove the message from their mailboxes.",
+        "severity": "Medium",
+        "enabled": "[parameters('enableAnalyticRules')]",
+        "query": "EmpowSecGovernance_CL\n| where EventType == \"reported_email.reviewed\"\n| where ingestion_time() > ago(1h)\n| where tostring(Payload.status) == \"confirmed_threat\"\n| extend\n    ReportKey = coalesce(tostring(Payload.reported_email_id), tostring(Payload.reported_email_id_hash)),\n    ReporterUserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash)),\n    ReporterEmailHash = tostring(Payload.reporter_email_hash),\n    SenderEmailHash = tostring(Payload.sender_email_hash),\n    SubjectHash = tostring(Payload.subject_hash),\n    Classification = tostring(Payload.classification),\n    ReviewedAt = todatetime(Payload.reviewed_at)\n| summarize arg_max(TimeGenerated, *) by ReportKey\n| project TimeGenerated, ReportKey, ReporterUserKey, ReporterEmailHash, SenderEmailHash, SubjectHash, Classification, ReviewedAt, CompanyId\n",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P1D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionDuration": "PT5H",
+        "suppressionEnabled": false,
+        "tactics": [
+          "InitialAccess"
+        ],
+        "techniques": [
+          "T1566"
+        ],
+        "customDetails": {
+          "EmpowSecReport": "ReportKey",
+          "SenderEmailHash": "SenderEmailHash",
+          "SubjectHash": "SubjectHash",
+          "ReporterEmailHash": "ReporterEmailHash"
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "AlertPerResult"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.SecurityInsights/alertRules",
+      "apiVersion": "2023-02-01",
+      "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('workspaceName'))]",
+      "name": "1ef6973e-e671-40b0-b9d8-e912b8f396b5",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "EmpowSec - Reply to a phishing simulation",
+        "description": "A person replied to an EmpowSec phishing simulation. Replying to a phishing e-mail can disclose\ninformation to an attacker (reconnaissance, business e-mail compromise). Follow up with the\nperson and consider training on reply-based attacks. The person is identified by EmpowSec user\nid (EmpowSecUserKey).",
+        "severity": "Low",
+        "enabled": "[parameters('enableAnalyticRules')]",
+        "query": "EmpowSecGovernance_CL\n| where EventType == \"phishing.replied\"\n| where ingestion_time() > ago(1h)\n| extend\n    UserKey = coalesce(tostring(Payload.user_id), tostring(Payload.user_id_hash)),\n    AttemptKey = coalesce(tostring(Payload.attempt_id), tostring(Payload.attempt_id_hash)),\n    CampaignKey = coalesce(tostring(Payload.campaign_id), tostring(Payload.campaign_id_hash)),\n    RepliedAt = todatetime(Payload.replied_at)\n| summarize arg_max(TimeGenerated, *) by AttemptKey\n| project TimeGenerated, UserKey, AttemptKey, CampaignKey, RepliedAt, CompanyId, EventId\n",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P1D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionDuration": "PT5H",
+        "suppressionEnabled": false,
+        "tactics": [
+          "Reconnaissance"
+        ],
+        "techniques": [
+          "T1598"
+        ],
+        "customDetails": {
+          "EmpowSecUserKey": "UserKey",
+          "EmpowSecCampaign": "CampaignKey",
+          "EmpowSecCompanyId": "CompanyId"
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "AlertPerResult"
+        }
+      }
+    }
+  ]
+}

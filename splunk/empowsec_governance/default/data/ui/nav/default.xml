@@ -1,0 +1,7 @@
+<nav search_view="search">
+  <view name="empowsec_overview" default="true" />
+  <view name="search" />
+  <collection label="Detections and reports">
+    <saved source="unclassified" match="EmpowSec" />
+  </collection>
+</nav>
