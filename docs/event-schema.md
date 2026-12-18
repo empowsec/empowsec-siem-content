@@ -35,12 +35,13 @@ What happens with each answer:
 | Answer | The event | The connector |
 | --- | --- | --- |
 | `2xx` | Delivered. | Healthy; any wait is cleared. |
-| Timeout, connection or TLS error, `5xx`, `408`, `429` | Tried again later. | Waits 2, 4, 8, 16, 32, then 60 minutes between tries (growing with each failure in a row). Queued events wait without using up their attempts. |
+| Timeout, connection or TLS error, `5xx`, `401`, `403`, `404`, `405`, `407`, `408`, `429` | Tried again later. | Waits 2, 4, 8, 16, 32, then 60 minutes between tries (growing with each failure in a row). Queued events wait without using up their attempts. |
 | `409`, `425` | Tried again later (2, 4, 8, 16, 32 minutes). | Keeps sending the other events. |
-| `401`, `403`, `404`, `405`, `407` | Not tried again (dead letter). | Waits as for a `5xx`, so the rest of the queue is not refused event after event. |
 | Any other `4xx` (for example `400`, `413`, `422`) | Not tried again (dead letter). | Keeps sending the other events. |
 
-- An event is tried at most 6 times.
+- An event is tried at most 6 times; after the sixth failed try it becomes a dead letter. A wrong
+  credential or address (`401`, `403`, `404`, `405`, `407`) therefore does not lose events: fix the
+  connector within the retry window and they go out.
 - Saving a new endpoint URL, token, Authorization value or signing secret ends the wait and sends
   the queue at once. "Retry failed" (or the API) sends failed and dead-lettered events again with a
   fresh set of attempts, as long as their evidence is still kept (retention, 90 days by default).

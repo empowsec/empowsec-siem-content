@@ -93,9 +93,11 @@ tools/                      validator, sample generator, Sentinel template build
   section 2.1, for every endpoint and scope.
 
 Events are queued the moment they are recorded and normally arrive within seconds. When your SIEM
-is unreachable or refuses the credentials, the connector waits (2, 4, 8 ... up to 60 minutes) and
-then sends the queue. See `docs/event-schema.md` for delivery, retries, pausing, headers and every
-field.
+is unreachable, refuses the credentials or does not know the address (`401`, `403`, `404`, `405`,
+`407`, `408`, `429`, `5xx`), the connector waits (2, 4, 8 ... up to 60 minutes) and tries again; no
+event is given up until it has failed 6 times. Only an event your SIEM rejects on its own (another
+`4xx`, for example a mapping error) is given up at once. "Retry failed" sends failed events again.
+See `docs/event-schema.md` for delivery, retries, pausing, headers and every field.
 
 ## Microsoft Sentinel
 
