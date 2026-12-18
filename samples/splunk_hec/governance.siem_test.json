@@ -13,14 +13,14 @@
       "company_id": 1001
     },
     "event": {
-      "id": "01KCSAMPLE000000000000000M",
+      "id": "01KCSAMPLE000000000000000N",
       "type": "governance.siem_test",
       "capability": "governance",
       "source": "governance",
       "severity": "info",
       "occurred_at": "2026-12-17T16:30:00.000000Z",
       "ingested_at": "2026-12-17T16:30:00.000000Z",
-      "idempotency_key": "1f4d9efec4b61cae461263770c85a047eaf504aefb7b3e35a6c4fecf0c978d4e"
+      "idempotency_key": "c8c2800bf1e4b825c4f3126217b3b5b07bf3d48fd5acd9180f31e1bc7b096c54"
     },
     "actor": {
       "type": "user",

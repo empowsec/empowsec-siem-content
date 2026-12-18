@@ -1,0 +1,41 @@
+id: 0532ad90-d8b0-4517-9c47-d5068370c043
+name: EmpowSec - Evidence export downloaded via API
+description: |
+  An EmpowSec auditor evidence export was downloaded through the Company API. The export holds the
+  governance evidence of your organization for the chosen period (hashed, but with user ids, domains
+  and verdicts). Confirm that the API key or OAuth client (ActorType, ActorId, ApiCredentialName) is
+  an integration you expect to collect evidence, for example your GRC tool. Downloads in EmpowSec
+  itself (channel "web") are left out; see the hunting query "SIEM connector, privacy profile and
+  evidence export audit trail" for all of them.
+severity: Low
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+relevantTechniques:
+  - T1530
+query: |
+  EmpowSecGovernance_CL
+  | where EventType == "governance.evidence_export_downloaded"
+  | where ingestion_time() > ago(1h)
+  | extend
+      Channel = tostring(Payload.channel),
+      ExportKey = coalesce(tostring(Payload.export_id), tostring(Payload.export_id_hash)),
+      ExportType = tostring(Payload.export_type),
+      EventCount = toint(Payload.event_count),
+      ApiCredentialName = tostring(Payload.api_credential_name)
+  | where Channel == "api"
+  | summarize arg_max(TimeGenerated, *) by EventId
+  | project TimeGenerated, ExportKey, ExportType, EventCount, ActorType, ActorId, ApiCredentialName, CompanyId
+customDetails:
+  ExportType: ExportType
+  EventCount: EventCount
+  ActorType: ActorType
+  ApiCredentialName: ApiCredentialName
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

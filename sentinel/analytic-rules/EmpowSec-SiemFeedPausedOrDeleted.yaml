@@ -4,7 +4,8 @@ description: |
   An EmpowSec SIEM connector was paused or deleted. While a connector is paused, events recorded in
   EmpowSec are not sent to it; deleting it drops what it had not received yet. Someone silencing the
   feed can hide phishing, training and mail gateway activity from this SIEM. Confirm the change with
-  the person (ActorEmailHash, or ActorId: EmpowSec user id, "company_api" for an API key).
+  whoever made it: ActorEmailHash and ActorId for a person; ActorType "api_key" or "oauth_client"
+  for a Company API credential, with its name in ApiCredentialName.
   A deleted connector never sends its own "deleted" event, and a paused one sends its "paused" event
   only when it is resumed, so this rule fires from another EmpowSec connector or after the resume.
   The rule "EmpowSec - No events received for 24 hours" covers a single connector that goes quiet.
@@ -26,16 +27,18 @@ query: |
       Action = tostring(Payload.action),
       ConnectorKey = coalesce(tostring(Payload.connector_id), tostring(Payload.connector_id_hash)),
       ConnectorName = tostring(Payload.connector_name),
-      ConnectorType = tostring(Payload.connector_type)
+      ConnectorType = tostring(Payload.connector_type),
+      ApiCredentialName = tostring(Payload.api_credential_name)
   | where Action in ("paused", "deleted")
   | summarize arg_max(TimeGenerated, *) by EventId
-  | project TimeGenerated, Action, ConnectorKey, ConnectorName, ConnectorType, ActorType, ActorId, ActorEmailHash, CompanyId
+  | project TimeGenerated, Action, ConnectorKey, ConnectorName, ConnectorType, ActorType, ActorId, ActorEmailHash, ApiCredentialName, CompanyId
 customDetails:
   Action: Action
   ConnectorName: ConnectorName
   ConnectorType: ConnectorType
   ActorId: ActorId
   ActorEmailHash: ActorEmailHash
+  ApiCredentialName: ApiCredentialName
 eventGroupingSettings:
   aggregationKind: AlertPerResult
 version: 1.0.0

@@ -169,10 +169,10 @@
   </row>
   <row>
     <panel>
-      <title>SIEM connector and privacy profile changes</title>
+      <title>SIEM connector, privacy profile and evidence export audit trail</title>
       <table>
         <search>
-          <query><![CDATA[`empowsec_events` (event.type="governance.siem_connector_changed" OR event.type="governance.privacy_profile_changed") | eval action=if('event.type'=="governance.privacy_profile_changed", "privacy_profile_changed", 'evidence.payload.action') | table _time action evidence.payload.connector_name evidence.payload.connector_type evidence.payload.changed_fields{} evidence.payload.new_privacy_profile event.severity actor.id actor.email_hash | sort - _time]]></query>
+          <query><![CDATA[`empowsec_events` (event.type="governance.siem_connector_changed" OR event.type="governance.privacy_profile_changed" OR event.type="governance.evidence_export_downloaded") | eval action=case('event.type'=="governance.privacy_profile_changed", "privacy_profile_changed", 'event.type'=="governance.evidence_export_downloaded", "export_downloaded_".'evidence.payload.channel', true(), 'evidence.payload.action') | table _time action evidence.payload.connector_name evidence.payload.connector_type evidence.payload.changed_fields{} evidence.payload.new_privacy_profile event.severity actor.type actor.id actor.email_hash evidence.payload.api_credential_name | sort - _time]]></query>
           <earliest>$tr.earliest$</earliest>
           <latest>$tr.latest$</latest>
         </search>

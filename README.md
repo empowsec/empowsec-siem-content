@@ -2,13 +2,13 @@
 
 Ready-made SIEM content for the events that [EmpowSec](https://empowsec.com) sends to your SIEM:
 phishing simulation results, reported e-mails, training, human-risk events, mail gateway
-verdicts, and changes to the SIEM feed itself.
+verdicts, changes to the SIEM feed itself and evidence export downloads.
 
 | SIEM | What you get |
 | --- | --- |
-| Microsoft Sentinel | Ingestion template (custom table, data collection rule, HTTPS relay), workbook, parser function, 9 analytic rules, 10 hunting queries. |
-| Splunk | App `empowsec_governance`: JSON field extraction, dashboard, 9 alerts, 5 reports. |
-| Elastic | Index template, ingest pipeline, 9 detection rules for Elastic Security. |
+| Microsoft Sentinel | Ingestion template (custom table, data collection rule, HTTPS relay), workbook, parser function, 10 analytic rules, 10 hunting queries. |
+| Splunk | App `empowsec_governance`: JSON field extraction, dashboard, 10 alerts, 5 reports. |
+| Elastic | Index template, ingest pipeline, 10 detection rules for Elastic Security. |
 | Anything else | The full event schema and synthetic sample events for every event type and body format. |
 
 The detections are the same on every SIEM:
@@ -23,11 +23,15 @@ The detections are the same on every SIEM:
 | SIEM feed paused or deleted | `governance.siem_connector_changed` | Medium |
 | SIEM connector added or redirected (new endpoint address) | `governance.siem_connector_changed` | Low |
 | Governance privacy profile changed | `governance.privacy_profile_changed` | Low |
+| Evidence export downloaded via API | `governance.evidence_export_downloaded` | Low |
 | No events received for 24 hours | all except `governance.siem_test` | Low |
 
 "Malware sent to several recipients" and "Mail gateway could not protect links" need the EmpowSec
-mail gateway. The last four watch the feed itself: someone who pauses or deletes a connector, points
-it elsewhere or changes the privacy profile can hide activity from your SIEM. A deleted connector
+mail gateway. The others watch the feed itself and evidence leaving EmpowSec: someone who pauses
+or deletes a connector, points it elsewhere or changes the privacy profile can hide activity from
+your SIEM, and an unexpected API credential downloading auditor exports takes your evidence out.
+Changes and downloads made through the Company API name the API key or OAuth client that acted
+(`actor.type` `api_key` or `oauth_client`, payload `api_credential_name`). A deleted connector
 cannot report its own deletion, so "No events received for 24 hours" covers the case where it was
 your only connector.
 

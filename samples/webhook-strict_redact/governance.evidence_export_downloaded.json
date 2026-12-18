@@ -1,0 +1,48 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "empowsec_json"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000K",
+    "type": "governance.evidence_export_downloaded",
+    "capability": "governance",
+    "source": "governance",
+    "severity": "info",
+    "occurred_at": "2026-12-17T16:22:00.000000Z",
+    "ingested_at": "2026-12-17T16:22:02.000000Z",
+    "idempotency_key": "8324baaa30a775225a09d33ae85aff87e9967565e0bea14bf939a34b870377ae"
+  },
+  "actor": {
+    "type": "api_key",
+    "id": null,
+    "email_hash": null
+  },
+  "resource": {
+    "type": "governance_evidence_export",
+    "id": null,
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "e402680085ac536c5d7ee89f84ceb870629912d4a36ef5723e000ca22d5f71d6",
+    "payload": {
+      "export_id_hash": "226f76b55acb49701e06ded1d95165d179458f6fc37f5c6fc760ae30dec1c378",
+      "export_type": "auditor_bundle",
+      "channel": "api",
+      "checksum_sha256": "5f1c2e9a7b3d4c6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6",
+      "event_count": 1284,
+      "api_credential_name": "Example GRC integration"
+    }
+  },
+  "privacy": {
+    "redaction_profile": "strict_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  }
+}

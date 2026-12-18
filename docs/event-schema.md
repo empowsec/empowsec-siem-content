@@ -42,8 +42,8 @@ What happens with each answer:
 - An event is tried at most 6 times; after the sixth failed try it becomes a dead letter. A wrong
   credential or address (`401`, `403`, `404`, `405`, `407`) therefore does not lose events: fix the
   connector within the retry window and they go out.
-- Saving a new endpoint URL, token, Authorization value or signing secret ends the wait and sends
-  the queue at once. "Retry failed" (or the API) sends failed and dead-lettered events again with a
+- Saving a new endpoint URL, token, Authorization value or signing secret, or a passing test, ends
+  the wait and sends the queue at once. "Retry failed" (or the API) sends failed and dead-lettered events again with a
   fresh set of attempts, as long as their evidence is still kept (retention, 90 days by default).
 - Pausing a connector stops sending. Events already queued for it stay queued and go out when it is
   resumed; events recorded while it is paused are not queued for it.
@@ -77,8 +77,12 @@ def is_valid(raw_body: bytes, header_value: str, secret: str) -> bool:
 "Send test" on a connector (or `POST /api/v1/company/governance/siem-connectors/{id}/test`) sends one
 `governance.siem_test` event right away, in exactly the format, headers and signature of a real event,
 plus `X-EmpowSec-Governance-Test: true` and `X-EmpowSec-Governance-Delivery: 0`. A test event is not
-stored as evidence, not queued, not retried and not subject to the connector's filters. The content in
-this repository leaves test events out of its detections and shows them separately.
+stored as evidence, not queued, not retried and not subject to the connector's filters. The answer is
+shown in EmpowSec; the API returns it with `status` (the HTTP status, or `null` when there was no
+answer or nothing was sent) and `error_code`: `null` when it passed, `NOT_SENT` when EmpowSec refused
+to send (for example an address it does not allow), `NO_RESPONSE` or `HTTP_ERROR`. Every test is also
+recorded as a `governance.siem_connector_changed` event with action `tested`. The content in this
+repository leaves test events out of its detections and shows them separately.
 
 ## 2. Connector types
 
@@ -112,8 +116,10 @@ means everything; an event is sent when it matches every filter that is set.
 | `POST /governance/siem-connectors/{id}/test` | `governance.siem:write`, `governance:write` or `mail_security.governance:write` |
 | `GET /governance/siem-connectors/health` | `governance:read` or `mail_security.governance:read` |
 
-Secrets (token, Authorization value, signing secret) and the query string of the endpoint URL are
-stored encrypted and never returned. The full API description (OpenAPI) is linked from
+An organization can have at most 10 connectors. The endpoint address and the secrets (token,
+Authorization value, signing secret) are stored encrypted and are write-only: EmpowSec shows only
+the scheme, host and port of the address. Changing the address requires a saved token or Authorization value to be
+entered again (or removed), so a saved secret is never sent to a new host. The full API description (OpenAPI) is linked from
 `https://www.empowsec.com/docs`.
 
 ## 3. The event envelope
@@ -141,11 +147,11 @@ it or add to it (section 7). Timestamps are ISO 8601 in UTC with microseconds, f
 | `event.ingested_at` | string (date-time) | When EmpowSec recorded the event. |
 | `event.idempotency_key` | string | 64-character hex string; identical for repeats of the same underlying change. |
 | `actor` | object | Who or what caused the event. |
-| `actor.type` | string | `user` or `system`. |
-| `actor.id` | string or null | EmpowSec user id as a string for `user`; `phishing_campaign`, `mail_gateway` or `company_api` (a change made through the Company API) for `system`. `null` under the `strict_redact` profile, and for a test event sent through the API. |
-| `actor.email_hash` | string or null | SHA-256 of the actor's lower-cased e-mail address. Set for `governance.siem_connector_changed` and `governance.privacy_profile_changed` when a person made the change (in both privacy profiles); `null` for all other event types. |
+| `actor.type` | string | `user`, `system`, `api_key` (a Company API key) or `oauth_client` (a Company API OAuth client). |
+| `actor.id` | string or null | For `user`: the EmpowSec user id. For `system`: `phishing_campaign` or `mail_gateway`. For `api_key`: the id of the API key (never the key itself). For `oauth_client`: the public client ID. `null` under the `strict_redact` profile, and for a test event sent through the API. |
+| `actor.email_hash` | string or null | SHA-256 of the actor's lower-cased e-mail address. Set for the governance events (`governance.siem_connector_changed`, `governance.privacy_profile_changed`, `governance.evidence_export_downloaded`) when a person acted, in both privacy profiles; `null` for API keys, OAuth clients and all other event types. |
 | `resource` | object | The object the event is about. |
-| `resource.type` | string | `phishing_campaign`, `phishing_attempt`, `reported_email`, `assignment`, `risk_event`, `mail_message_recipient`, `mail_quarantine_item`, `mail_gateway_domain_config`, `governance_siem_connector` or `company_governance_setting`. |
+| `resource.type` | string | `phishing_campaign`, `phishing_attempt`, `reported_email`, `assignment`, `risk_event`, `mail_message_recipient`, `mail_quarantine_item`, `mail_gateway_domain_config`, `governance_siem_connector`, `governance_evidence_export` or `company_governance_setting`. |
 | `resource.id` | string or null | Id of that object as a string. `null` under the `strict_redact` profile and for `company_governance_setting`. |
 | `resource.key_hash` | string or null | SHA-256 of an external key of the object (mail events only, see section 5.4). `null` otherwise. |
 | `resource.attributes` | object or array | Extra attributes (mail events only, section 5.4). An empty array `[]` when there are none. |
@@ -188,8 +194,9 @@ example `evidence.payload.clicked_at`) when you need the exact moment of a click
 | `mail.threat_detection` | mail_security | mail_gateway | as `mail.message_verdict` | system `mail_gateway` | `mail_message_recipient` | The gateway reported the result of an in-depth threat analysis (detonation) for one recipient. |
 | `mail.quarantine_held` | mail_security | mail_gateway | as `mail.message_verdict` | system `mail_gateway` | `mail_quarantine_item` | A message for one recipient is held in quarantine. Sent together with the verdict event. Hold time. |
 | `mail.gateway_rewrite_failure` | mail_security | mail_gateway | warning | system `mail_gateway` | `mail_gateway_domain_config` | The gateway could not rewrite the links of a message (link protection not applied) for a recipient domain. |
-| `governance.siem_connector_changed` | governance | governance | warning for `paused` and `deleted`, else info | user, or system `company_api` | `governance_siem_connector` | A SIEM connector was created, updated, paused, resumed, tested or deleted, or its failed deliveries were sent again. Time of the change. |
+| `governance.siem_connector_changed` | governance | governance | warning for `paused` and `deleted`, else info | user, `api_key` or `oauth_client` | `governance_siem_connector` | A SIEM connector was created, updated, paused, resumed, tested or deleted, or its failed deliveries were sent again. Time of the change. |
 | `governance.privacy_profile_changed` | governance | governance | warning | user | `company_governance_setting` | The organization's privacy profile changed. Recorded with the new profile. Time of the change. |
+| `governance.evidence_export_downloaded` | governance | governance | info | user, `api_key` or `oauth_client` | `governance_evidence_export` | An auditor evidence export was downloaded, in EmpowSec or through the Company API. Time of the download. |
 | `governance.siem_test` | governance | governance | info | user | `governance_siem_connector` | Test event sent to one connector on request (section 1, "Test events"). Never stored, never filtered. Time it was sent. |
 
 Mail events are only sent for organizations that use the EmpowSec mail gateway. Phishing, training
@@ -207,7 +214,7 @@ not sent today. Content in this repository does not depend on it.
 
 Not available as events (so this repository has no detections for them): quarantine releases and
 deletions, credential entry on simulation landing pages, logins, and administrative changes other
-than SIEM connectors and the privacy profile.
+than SIEM connectors, the privacy profile and evidence export downloads.
 
 ## 5. Payload fields per event type
 
@@ -380,16 +387,27 @@ the latest when you need one row per recipient.
 | `connector_id` | integer | Id of the connector. |
 | `connector_type` | string | `webhook`, `splunk_hec`, `sentinel_log_analytics` or `elastic_ecs`. |
 | `connector_name` | string | Name of the connector as entered in EmpowSec. |
-| `changed_fields` | array of strings | For `updated`: the settings that changed, from `name`, `endpoint_url`, `token`, `authorization_header`, `signing_secret`, `filters`. Names only, never values. Empty for other actions. |
+| `changed_fields` | array of strings | For `updated`: the settings that changed, from `name`, `endpoint_url`, `token`, `authorization_header`, `signing_secret`, `filters`. Names only: the endpoint address, tokens and secrets are never in an event. When a token or Authorization value was saved, a new `endpoint_url` comes with `token` or `authorization_header` as well, because EmpowSec never sends a saved secret to a new address. Empty for other actions. |
 | `test_result` | string | Only for `tested`: `passed` or `failed`. |
-| `http_status` | integer or null | Only for `tested`: the HTTP status the endpoint answered, `null` when it could not be reached. |
+| `http_status` | integer or null | Only for `tested`: the HTTP status the endpoint answered; `null` when there was no answer (not reachable) or the test was not sent (for example an address EmpowSec refuses). |
 | `delivery_count` | integer | Only for `deliveries_retried`: how many deliveries were queued again. |
+| `api_credential_name` | string | Only when an API key or OAuth client made the change: the name your organization gave it. |
 
 <!-- payload:governance.privacy_profile_changed -->
 | Key | Type | Description |
 | --- | --- | --- |
 | `old_privacy_profile` | string | `hash_redact` or `strict_redact`. |
 | `new_privacy_profile` | string | `hash_redact` or `strict_redact`. |
+
+<!-- payload:governance.evidence_export_downloaded -->
+| Key | Type | Description |
+| --- | --- | --- |
+| `export_id` | integer | Id of the export. |
+| `export_type` | string | Type of export, today always `auditor_bundle`. |
+| `channel` | string | `web` (downloaded in EmpowSec) or `api` (downloaded through the Company API). |
+| `checksum_sha256` | string | SHA-256 of the file that was handed out (the `X-EmpowSec-Checksum-SHA256` download header). |
+| `event_count` | integer | Number of evidence events in the export. |
+| `api_credential_name` | string | Only when an API key or OAuth client downloaded it: the name your organization gave it. |
 
 <!-- payload:governance.siem_test -->
 | Key | Type | Description |
@@ -441,6 +459,7 @@ Keys renamed under `strict_redact`:
 | `mail_quarantine_item_id_hash` | `mail_quarantine_item_id` |
 | `quarantine_item_id_hash` | `quarantine_item_id` |
 | `policy_rule_id_hash` | `policy_rule_id` |
+| `export_id_hash` | `export_id` |
 | `connector_id_hash` | `connector_id` |
 | `sender_domain_hash` | `sender_domain` |
 | `recipient_domain_hash` | `recipient_domain` |
@@ -553,6 +572,8 @@ The body is exactly the envelope from section 3 (with `schema.profile` = `empows
 | `evidence.payload.action` (`governance.siem_connector_changed`) | `created`, `updated`, `paused`, `resumed`, `tested`, `deleted`, `deliveries_retried` |
 | `evidence.payload.connector_type` | `webhook`, `splunk_hec`, `sentinel_log_analytics`, `elastic_ecs` |
 | `evidence.payload.old_privacy_profile`, `new_privacy_profile` | `hash_redact`, `strict_redact` |
+| `evidence.payload.channel` (`governance.evidence_export_downloaded`) | `web`, `api` |
+| `evidence.payload.export_type` | `auditor_bundle` |
 
 New values can appear over time; write queries that tolerate them.
 
@@ -568,6 +589,9 @@ New values can appear over time; write queries that tolerate them.
   the EmpowSec reports for scores.
 - Leave `governance.siem_test` out of counts and detections: it only proves that the connection works.
   The `X-EmpowSec-Governance-Test: true` header lets a webhook receiver drop it before storing.
-- `governance.siem_connector_changed` and `governance.privacy_profile_changed` are your audit trail of
-  the SIEM feed itself. `actor.email_hash` identifies the person who made the change, also under
-  `strict_redact`; `actor.id` is `company_api` when the change was made with an API key.
+- `governance.siem_connector_changed`, `governance.privacy_profile_changed` and
+  `governance.evidence_export_downloaded` are your audit trail of the SIEM feed and of evidence
+  leaving EmpowSec. `actor.email_hash` identifies the person, also under `strict_redact`. When an
+  API key or OAuth client acted, `actor.type` is `api_key` or `oauth_client`, `actor.id` its id (null
+  under `strict_redact`) and `evidence.payload.api_credential_name` the name your organization gave
+  it.

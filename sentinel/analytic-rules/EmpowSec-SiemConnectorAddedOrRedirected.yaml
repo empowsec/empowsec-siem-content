@@ -4,8 +4,9 @@ description: |
   An EmpowSec SIEM connector was added, or the endpoint address of an existing connector was changed.
   A connector sends your organization's governance events (hashed, but including user ids, domains
   and verdicts) to the address it is given. Confirm that the new address belongs to your organization
-  and that the change was planned. ActorEmailHash or ActorId identifies who made it ("company_api"
-  means an API key).
+  and that the change was planned. ActorEmailHash and ActorId identify a person; ActorType "api_key"
+  or "oauth_client" means a Company API credential, named in ApiCredentialName. The event never
+  contains the address itself: check it on the connector in EmpowSec.
 severity: Low
 requiredDataConnectors: []
 queryFrequency: 1h
@@ -25,16 +26,18 @@ query: |
       ChangedFields = Payload.changed_fields,
       ConnectorKey = coalesce(tostring(Payload.connector_id), tostring(Payload.connector_id_hash)),
       ConnectorName = tostring(Payload.connector_name),
-      ConnectorType = tostring(Payload.connector_type)
+      ConnectorType = tostring(Payload.connector_type),
+      ApiCredentialName = tostring(Payload.api_credential_name)
   | where Action == "created" or (Action == "updated" and set_has_element(ChangedFields, "endpoint_url"))
   | summarize arg_max(TimeGenerated, *) by EventId
-  | project TimeGenerated, Action, ChangedFields, ConnectorKey, ConnectorName, ConnectorType, ActorType, ActorId, ActorEmailHash, CompanyId
+  | project TimeGenerated, Action, ChangedFields, ConnectorKey, ConnectorName, ConnectorType, ActorType, ActorId, ActorEmailHash, ApiCredentialName, CompanyId
 customDetails:
   Action: Action
   ConnectorName: ConnectorName
   ConnectorType: ConnectorType
   ActorId: ActorId
   ActorEmailHash: ActorEmailHash
+  ApiCredentialName: ApiCredentialName
 eventGroupingSettings:
   aggregationKind: AlertPerResult
 version: 1.0.0

@@ -235,6 +235,12 @@ def events() -> list[dict]:
              resource=("governance_siem_connector", "12", None, []),
              payload={"action": "deleted", "connector_id": 12, "connector_type": "splunk_hec",
                       "connector_name": "Example Splunk", "changed_fields": []}),
+        dict(type="governance.evidence_export_downloaded", capability="governance", source="governance", severity="info",
+             occurred=at(17, 16, 22, 0), actor=("api_key", "4"),
+             resource=("governance_evidence_export", "310", None, []),
+             payload={"export_id": 310, "export_type": "auditor_bundle", "channel": "api",
+                      "checksum_sha256": "5f1c2e9a7b3d4c6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6",
+                      "event_count": 1284, "api_credential_name": "Example GRC integration"}),
         dict(type="governance.privacy_profile_changed", capability="governance", source="governance", severity="warning",
              occurred=at(17, 16, 25, 0), actor=("user", "52010"), actor_email=USERS[52010],
              resource=("company_governance_setting", None, None, []),
@@ -340,7 +346,7 @@ def render() -> dict[Path, str]:
         for connector in PROFILES:
             files[SAMPLES / connector / f"{sample['type']}.json"] = json.dumps(wrap(connector, sample, number), indent=2) + "\n"
         if sample["type"] in ("phishing.clicked", "reported_email.reviewed", "mail.message_verdict", "training.assignment_overdue",
-                              "governance.siem_connector_changed"):
+                              "governance.siem_connector_changed", "governance.evidence_export_downloaded"):
             body = envelope(sample, number, PROFILES["webhook"], "strict_redact")
             files[SAMPLES / "webhook-strict_redact" / f"{sample['type']}.json"] = json.dumps(body, indent=2) + "\n"
     return files

@@ -1,9 +1,10 @@
 id: 64889539-e694-4a44-971b-bb040b14be31
-name: EmpowSec - SIEM connector and privacy profile changes
+name: EmpowSec - SIEM connector, privacy profile and evidence export audit trail
 description: |
   Every change to the EmpowSec SIEM connectors (created, updated, paused, resumed, tested, deleted,
-  deliveries retried) and to the governance privacy profile in the last 90 days, newest first, with
-  who made it. Use it to review who controls the feed into this SIEM.
+  deliveries retried), to the governance privacy profile, and every evidence export download in the
+  last 90 days, newest first, with who acted (a person, an API key or an OAuth client). Use it to
+  review who controls the feed into this SIEM and who takes evidence out of EmpowSec.
 requiredDataConnectors: []
 tactics:
   - DefenseEvasion
@@ -12,15 +13,18 @@ relevantTechniques:
 query: |
   EmpowSecEvents
   | where TimeGenerated > ago(90d)
-  | where EventType in ("governance.siem_connector_changed", "governance.privacy_profile_changed")
+  | where EventType in ("governance.siem_connector_changed", "governance.privacy_profile_changed", "governance.evidence_export_downloaded")
   | extend
-      Action = iff(EventType == "governance.privacy_profile_changed", "privacy_profile_changed", tostring(Payload.action)),
+      Action = case(EventType == "governance.privacy_profile_changed", "privacy_profile_changed",
+          EventType == "governance.evidence_export_downloaded", strcat("export_downloaded_", tostring(Payload.channel)),
+          tostring(Payload.action)),
       ConnectorName = tostring(Payload.connector_name),
       ConnectorType = tostring(Payload.connector_type),
       ChangedFields = Payload.changed_fields,
       TestResult = tostring(Payload.test_result),
       OldProfile = tostring(Payload.old_privacy_profile),
-      NewProfile = tostring(Payload.new_privacy_profile)
-  | project TimeGenerated, Action, ConnectorName, ConnectorType, ChangedFields, TestResult, OldProfile, NewProfile, Severity, ActorType, ActorId, ActorEmailHash
+      NewProfile = tostring(Payload.new_privacy_profile),
+      ApiCredentialName = tostring(Payload.api_credential_name)
+  | project TimeGenerated, Action, ConnectorName, ConnectorType, ChangedFields, TestResult, OldProfile, NewProfile, Severity, ActorType, ActorId, ActorEmailHash, ApiCredentialName
   | order by TimeGenerated desc
 version: 1.0.0

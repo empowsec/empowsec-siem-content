@@ -471,9 +471,9 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType in (\"governance.siem_connector_changed\", \"governance.privacy_profile_changed\")\n| extend Action = iff(EventType == \"governance.privacy_profile_changed\", \"privacy_profile_changed\", tostring(Payload.action)),\n    ConnectorName = tostring(Payload.connector_name), ConnectorType = tostring(Payload.connector_type),\n    ChangedFields = Payload.changed_fields, NewProfile = tostring(Payload.new_privacy_profile)\n| project TimeGenerated, Action, ConnectorName, ConnectorType, ChangedFields, NewProfile, Severity, ActorId, ActorEmailHash\n| order by TimeGenerated desc",
+              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType in (\"governance.siem_connector_changed\", \"governance.privacy_profile_changed\", \"governance.evidence_export_downloaded\")\n| extend Action = case(EventType == \"governance.privacy_profile_changed\", \"privacy_profile_changed\",\n        EventType == \"governance.evidence_export_downloaded\", strcat(\"export_downloaded_\", tostring(Payload.channel)),\n        tostring(Payload.action)),\n    ConnectorName = tostring(Payload.connector_name), ConnectorType = tostring(Payload.connector_type),\n    ChangedFields = Payload.changed_fields, NewProfile = tostring(Payload.new_privacy_profile),\n    ApiCredentialName = tostring(Payload.api_credential_name)\n| project TimeGenerated, Action, ConnectorName, ConnectorType, ChangedFields, NewProfile, Severity, ActorType, ActorId, ActorEmailHash, ApiCredentialName\n| order by TimeGenerated desc",
               "size": 0,
-              "title": "SIEM connector and privacy profile changes",
+              "title": "SIEM connector, privacy profile and evidence export audit trail",
               "timeContextFromParameter": "TimeRange",
               "queryType": 0,
               "resourceType": "microsoft.operationalinsights/workspaces",
