@@ -27,4 +27,6 @@ FunctionQuery: |
       Verdict = tostring(Payload.verdict),
       DeliveryStatus = tostring(Payload.delivery_status),
       ThreatCategory = tostring(Payload.threat_category),
-      QuarantineType = tostring(Payload.quarantine_type)
+      QuarantineType = tostring(Payload.quarantine_type),
+      Action = tostring(Payload.action),
+      IsTest = EventType == "governance.siem_test"

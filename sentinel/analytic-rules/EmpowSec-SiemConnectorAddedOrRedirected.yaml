@@ -1,0 +1,41 @@
+id: b30f266b-d57c-47c8-812f-2d6df9b61768
+name: EmpowSec - SIEM connector added or redirected
+description: |
+  An EmpowSec SIEM connector was added, or the endpoint address of an existing connector was changed.
+  A connector sends your organization's governance events (hashed, but including user ids, domains
+  and verdicts) to the address it is given. Confirm that the new address belongs to your organization
+  and that the change was planned. ActorEmailHash or ActorId identifies who made it ("company_api"
+  means an API key).
+severity: Low
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1567
+query: |
+  EmpowSecGovernance_CL
+  | where EventType == "governance.siem_connector_changed"
+  | where ingestion_time() > ago(1h)
+  | extend
+      Action = tostring(Payload.action),
+      ChangedFields = Payload.changed_fields,
+      ConnectorKey = coalesce(tostring(Payload.connector_id), tostring(Payload.connector_id_hash)),
+      ConnectorName = tostring(Payload.connector_name),
+      ConnectorType = tostring(Payload.connector_type)
+  | where Action == "created" or (Action == "updated" and set_has_element(ChangedFields, "endpoint_url"))
+  | summarize arg_max(TimeGenerated, *) by EventId
+  | project TimeGenerated, Action, ChangedFields, ConnectorKey, ConnectorName, ConnectorType, ActorType, ActorId, ActorEmailHash, CompanyId
+customDetails:
+  Action: Action
+  ConnectorName: ConnectorName
+  ConnectorType: ConnectorType
+  ActorId: ActorId
+  ActorEmailHash: ActorEmailHash
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

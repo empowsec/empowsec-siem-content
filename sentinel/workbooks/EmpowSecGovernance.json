@@ -4,7 +4,7 @@
     {
       "type": 1,
       "content": {
-        "json": "## EmpowSec security awareness and e-mail security\nEvents sent by the EmpowSec SIEM connector to the table `EmpowSecGovernance_CL`: phishing simulation results, reported e-mails, training, human-risk events and mail gateway verdicts. People appear by EmpowSec user id (or its hash under the strict privacy profile)."
+        "json": "## EmpowSec security awareness and e-mail security\nEvents sent by the EmpowSec SIEM connector to the table `EmpowSecGovernance_CL`: phishing simulation results, reported e-mails, training, human-risk events, mail gateway verdicts and changes to the SIEM feed itself. Test events from \"Send test\" are left out of the counts. People appear by EmpowSec user id (or its hash under the strict privacy profile)."
       },
       "name": "header"
     },
@@ -97,6 +97,14 @@
             "linkLabel": "Mail gateway",
             "subTarget": "mail",
             "style": "link"
+          },
+          {
+            "id": "tab-governance",
+            "cellValue": "Tab",
+            "linkTarget": "parameter",
+            "linkLabel": "SIEM feed",
+            "subTarget": "governance",
+            "style": "link"
           }
         ]
       },
@@ -113,7 +121,7 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| summarize Events = count() by Capability, bin(TimeGenerated, {TimeRange:grain})",
+              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType != \"governance.siem_test\"\n| summarize Events = count() by Capability, bin(TimeGenerated, {TimeRange:grain})",
               "size": 0,
               "title": "Events over time by capability",
               "timeContextFromParameter": "TimeRange",
@@ -128,7 +136,7 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| summarize Events = count(), LastEvent = max(TimeGenerated) by EventType, Severity\n| order by Events desc",
+              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType != \"governance.siem_test\"\n| summarize Events = count(), LastEvent = max(TimeGenerated) by EventType, Severity\n| order by Events desc",
               "size": 0,
               "title": "Events by type",
               "timeContextFromParameter": "TimeRange",
@@ -143,7 +151,7 @@
             "type": 3,
             "content": {
               "version": "KqlItem/1.0",
-              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| extend Ingested = ingestion_time()\n| extend DelayMinutes = datetime_diff(\"minute\", Ingested, IngestedAt)\n| summarize Events = count(), MedianDelayMinutes = percentile(DelayMinutes, 50), P95DelayMinutes = percentile(DelayMinutes, 95), LastIngested = max(Ingested) by Capability",
+              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType != \"governance.siem_test\"\n| extend Ingested = ingestion_time()\n| extend DelayMinutes = datetime_diff(\"minute\", Ingested, IngestedAt)\n| summarize Events = count(), MedianDelayMinutes = percentile(DelayMinutes, 50), P95DelayMinutes = percentile(DelayMinutes, 95), LastIngested = max(Ingested) by Capability",
               "size": 0,
               "title": "Delivery delay (minutes from EmpowSec to this workspace)",
               "timeContextFromParameter": "TimeRange",
@@ -451,6 +459,67 @@
         "value": "mail"
       },
       "name": "group-mail"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "title": "SIEM feed and governance",
+        "items": [
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType in (\"governance.siem_connector_changed\", \"governance.privacy_profile_changed\")\n| extend Action = iff(EventType == \"governance.privacy_profile_changed\", \"privacy_profile_changed\", tostring(Payload.action)),\n    ConnectorName = tostring(Payload.connector_name), ConnectorType = tostring(Payload.connector_type),\n    ChangedFields = Payload.changed_fields, NewProfile = tostring(Payload.new_privacy_profile)\n| project TimeGenerated, Action, ConnectorName, ConnectorType, ChangedFields, NewProfile, Severity, ActorId, ActorEmailHash\n| order by TimeGenerated desc",
+              "size": 0,
+              "title": "SIEM connector and privacy profile changes",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "table"
+            },
+            "customWidth": "100",
+            "name": "governance-changes"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType == \"governance.siem_test\"\n| extend Ingested = ingestion_time(), ConnectorType = tostring(Payload.connector_type)\n| extend DelaySeconds = datetime_diff(\"second\", Ingested, OccurredAt)\n| project TimeGenerated, DelaySeconds, ConnectorType, ResourceId, ActorId\n| order by TimeGenerated desc",
+              "size": 0,
+              "title": "Connector test events received",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "table"
+            },
+            "customWidth": "50",
+            "name": "governance-tests"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "EmpowSecGovernance_CL\n| where TimeGenerated {TimeRange}\n| where EventType != \"governance.siem_test\"\n| extend Ingested = ingestion_time()\n| summarize LastEvent = max(TimeGenerated), LastIngested = max(Ingested), Events = count() by Capability\n| order by Capability asc",
+              "size": 0,
+              "title": "Last event per capability (test events excluded)",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "table"
+            },
+            "customWidth": "50",
+            "name": "governance-last-event"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "Tab",
+        "comparison": "isEqualTo",
+        "value": "governance"
+      },
+      "name": "group-governance"
     }
   ],
   "fallbackResourceIds": [],

@@ -1,0 +1,47 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "empowsec_json"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000J",
+    "type": "governance.siem_connector_changed",
+    "capability": "governance",
+    "source": "governance",
+    "severity": "warning",
+    "occurred_at": "2026-12-17T16:20:00.000000Z",
+    "ingested_at": "2026-12-17T16:20:02.000000Z",
+    "idempotency_key": "1bcf8c210e1ac346ea7ce229b6ede3fd38e9d417f1ee36de4e3e9a99f740cca1"
+  },
+  "actor": {
+    "type": "user",
+    "id": null,
+    "email_hash": "9ca5d5473ba547727ca2d167c74d554226e060ba44b3748e2b5093bea32282f7"
+  },
+  "resource": {
+    "type": "governance_siem_connector",
+    "id": null,
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "bb68b30b0ef0516ea9e219952c38d7d735103923a7a5eedb2c23c90b344cdf3d",
+    "payload": {
+      "action": "deleted",
+      "connector_id_hash": "6b51d431df5d7f141cbececcf79edf3dd861c3b4069f0b11661a3eefacbba918",
+      "connector_type": "splunk_hec",
+      "connector_name": "Example Splunk",
+      "changed_fields": []
+    }
+  },
+  "privacy": {
+    "redaction_profile": "strict_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  }
+}

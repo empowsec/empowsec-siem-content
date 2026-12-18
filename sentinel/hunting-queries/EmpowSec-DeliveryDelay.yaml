@@ -3,13 +3,15 @@ name: EmpowSec - Event delivery delay
 description: |
   How long EmpowSec events take to arrive in this workspace (from the time EmpowSec recorded them
   to the time Log Analytics ingested them), per capability over the last 7 days, and when each
-  capability last sent an event. Use it to check that the connector is working.
+  capability last sent an event (test events left out). Use it to check that the connector is
+  working.
 requiredDataConnectors: []
 tactics: []
 relevantTechniques: []
 query: |
   EmpowSecGovernance_CL
   | where TimeGenerated > ago(7d)
+  | where EventType != "governance.siem_test"
   | extend Ingested = ingestion_time()
   | extend DelayMinutes = datetime_diff("minute", Ingested, IngestedAt)
   | summarize

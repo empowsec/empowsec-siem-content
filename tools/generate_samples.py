@@ -230,6 +230,20 @@ def events() -> list[dict]:
              payload={"gateway_event_id": "gw-evt-0000000000000002", "recipient_email_hash": email_hash(USERS[52003]),
                       "recipient_domain": "example.com", "failure_code": "example_rewrite_timeout",
                       "failure_reason": "Example: link rewriting timed out", "stage": "rewrite", "fail_open": True}),
+        dict(type="governance.siem_connector_changed", capability="governance", source="governance", severity="warning",
+             occurred=at(17, 16, 20, 0), actor=("user", "52010"), actor_email=USERS[52010],
+             resource=("governance_siem_connector", "12", None, []),
+             payload={"action": "deleted", "connector_id": 12, "connector_type": "splunk_hec",
+                      "connector_name": "Example Splunk", "changed_fields": []}),
+        dict(type="governance.privacy_profile_changed", capability="governance", source="governance", severity="warning",
+             occurred=at(17, 16, 25, 0), actor=("user", "52010"), actor_email=USERS[52010],
+             resource=("company_governance_setting", None, None, []),
+             payload={"old_privacy_profile": "strict_redact", "new_privacy_profile": "hash_redact"}),
+        dict(type="governance.siem_test", capability="governance", source="governance", severity="info",
+             occurred=at(17, 16, 30, 0), actor=("user", "52010"), ingest_delay=0,
+             resource=("governance_siem_connector", "13", None, []),
+             payload={"test": True, "connector_type": "splunk_hec",
+                      "message": "Test event sent from the EmpowSec SIEM connector settings. It is not evidence and can be ignored."}),
     ]
 
 
@@ -283,10 +297,10 @@ def envelope(sample: dict, number: int, profile: str, redaction: str = "hash_red
             "source": sample["source"],
             "severity": sample["severity"],
             "occurred_at": iso(occurred),
-            "ingested_at": iso(occurred + timedelta(seconds=2)),
+            "ingested_at": iso(occurred + timedelta(seconds=sample.get("ingest_delay", 2))),
             "idempotency_key": hashlib.sha256(f"sample:{number}".encode()).hexdigest(),
         },
-        "actor": {"type": actor_type, "id": actor_id, "email_hash": None},
+        "actor": {"type": actor_type, "id": actor_id, "email_hash": email_hash(sample.get("actor_email"))},
         "resource": {"type": resource_type, "id": resource_id, "key_hash": key_hash, "attributes": attributes},
         "evidence": {"payload_hash": hashlib.sha256(compact(payload).encode()).hexdigest(), "payload": payload},
         "privacy": {
@@ -325,7 +339,8 @@ def render() -> dict[Path, str]:
     for number, sample in enumerate(events(), start=1):
         for connector in PROFILES:
             files[SAMPLES / connector / f"{sample['type']}.json"] = json.dumps(wrap(connector, sample, number), indent=2) + "\n"
-        if sample["type"] in ("phishing.clicked", "reported_email.reviewed", "mail.message_verdict", "training.assignment_overdue"):
+        if sample["type"] in ("phishing.clicked", "reported_email.reviewed", "mail.message_verdict", "training.assignment_overdue",
+                              "governance.siem_connector_changed"):
             body = envelope(sample, number, PROFILES["webhook"], "strict_redact")
             files[SAMPLES / "webhook-strict_redact" / f"{sample['type']}.json"] = json.dumps(body, indent=2) + "\n"
     return files

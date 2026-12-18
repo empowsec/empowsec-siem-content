@@ -1,0 +1,48 @@
+{
+  "schema": {
+    "name": "empowsec.governance.evidence",
+    "version": "2026-05-19",
+    "profile": "sentinel"
+  },
+  "tenant": {
+    "company_id": 1001
+  },
+  "event": {
+    "id": "01KCSAMPLE000000000000000M",
+    "type": "governance.siem_test",
+    "capability": "governance",
+    "source": "governance",
+    "severity": "info",
+    "occurred_at": "2026-12-17T16:30:00.000000Z",
+    "ingested_at": "2026-12-17T16:30:00.000000Z",
+    "idempotency_key": "1f4d9efec4b61cae461263770c85a047eaf504aefb7b3e35a6c4fecf0c978d4e"
+  },
+  "actor": {
+    "type": "user",
+    "id": "52010",
+    "email_hash": null
+  },
+  "resource": {
+    "type": "governance_siem_connector",
+    "id": "13",
+    "key_hash": null,
+    "attributes": []
+  },
+  "evidence": {
+    "payload_hash": "a3bf049701ea6f2952516237347706a65ecefdac3a188d0b27c397bbafe92c66",
+    "payload": {
+      "test": true,
+      "connector_type": "splunk_hec",
+      "message": "Test event sent from the EmpowSec SIEM connector settings. It is not evidence and can be ignored."
+    }
+  },
+  "privacy": {
+    "redaction_profile": "hash_redact",
+    "raw_field_families": [],
+    "full_message_exported": false,
+    "attachment_contents_exported": false
+  },
+  "TimeGenerated": "2026-12-17T16:30:00.000000Z",
+  "EventType": "governance.siem_test",
+  "CompanyId": 1001
+}

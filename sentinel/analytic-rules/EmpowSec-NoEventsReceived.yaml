@@ -1,0 +1,33 @@
+id: bf5e776d-3fb0-4fec-a74d-377f5e8dd313
+name: EmpowSec - No events received for 24 hours
+description: |
+  EmpowSec events arrived in this workspace during the last 7 days, but none in the last 24 hours.
+  The SIEM connector may have been paused or deleted in EmpowSec, its relay URL or credentials may
+  have changed, or the relay may be failing. Check the connector under Email Security > Governance &
+  Reports > SIEM connectors. Organizations with little activity (no mail gateway, few campaigns) can
+  have quiet days: raise the silence window in the query if so. Test events are not counted.
+severity: Low
+requiredDataConnectors: []
+queryFrequency: 1d
+queryPeriod: 7d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562
+query: |
+  let SilenceWindow = 24h;
+  EmpowSecGovernance_CL
+  | where EventType != "governance.siem_test"
+  | extend Ingested = ingestion_time()
+  | summarize LastIngested = max(Ingested), EventsInWindow = count() by CompanyId
+  | where LastIngested < ago(SilenceWindow)
+  | project CompanyId, LastIngested, EventsInWindow
+customDetails:
+  EmpowSecCompanyId: CompanyId
+  EventsInWindow: EventsInWindow
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

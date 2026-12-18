@@ -1,0 +1,34 @@
+id: 7fc785af-71e6-407d-92a8-02a73ae80e61
+name: EmpowSec - Governance privacy profile changed
+description: |
+  The EmpowSec governance privacy profile of your organization was changed. With strict_redact,
+  user ids, record ids and domains are hashed in every event from then on, so existing queries that
+  rely on them return less; with hash_redact they are sent again. Confirm that the change was
+  planned. ActorEmailHash identifies who made it.
+severity: Low
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562
+query: |
+  EmpowSecGovernance_CL
+  | where EventType == "governance.privacy_profile_changed"
+  | where ingestion_time() > ago(1h)
+  | extend
+      OldProfile = tostring(Payload.old_privacy_profile),
+      NewProfile = tostring(Payload.new_privacy_profile)
+  | summarize arg_max(TimeGenerated, *) by EventId
+  | project TimeGenerated, OldProfile, NewProfile, ActorId, ActorEmailHash, CompanyId
+customDetails:
+  OldProfile: OldProfile
+  NewProfile: NewProfile
+  ActorEmailHash: ActorEmailHash
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
+kind: Scheduled

@@ -1,0 +1,26 @@
+id: 64889539-e694-4a44-971b-bb040b14be31
+name: EmpowSec - SIEM connector and privacy profile changes
+description: |
+  Every change to the EmpowSec SIEM connectors (created, updated, paused, resumed, tested, deleted,
+  deliveries retried) and to the governance privacy profile in the last 90 days, newest first, with
+  who made it. Use it to review who controls the feed into this SIEM.
+requiredDataConnectors: []
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562
+query: |
+  EmpowSecEvents
+  | where TimeGenerated > ago(90d)
+  | where EventType in ("governance.siem_connector_changed", "governance.privacy_profile_changed")
+  | extend
+      Action = iff(EventType == "governance.privacy_profile_changed", "privacy_profile_changed", tostring(Payload.action)),
+      ConnectorName = tostring(Payload.connector_name),
+      ConnectorType = tostring(Payload.connector_type),
+      ChangedFields = Payload.changed_fields,
+      TestResult = tostring(Payload.test_result),
+      OldProfile = tostring(Payload.old_privacy_profile),
+      NewProfile = tostring(Payload.new_privacy_profile)
+  | project TimeGenerated, Action, ConnectorName, ConnectorType, ChangedFields, TestResult, OldProfile, NewProfile, Severity, ActorType, ActorId, ActorEmailHash
+  | order by TimeGenerated desc
+version: 1.0.0

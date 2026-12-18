@@ -1,0 +1,62 @@
+{
+  "@timestamp": "2026-12-17T16:25:00.000000Z",
+  "event": {
+    "id": "01KCSAMPLE000000000000000K",
+    "kind": "event",
+    "category": [
+      "configuration"
+    ],
+    "type": [
+      "info"
+    ],
+    "dataset": "empowsec.governance",
+    "severity": "warning"
+  },
+  "organization": {
+    "id": "1001"
+  },
+  "empowsec": {
+    "schema": {
+      "name": "empowsec.governance.evidence",
+      "version": "2026-05-19",
+      "profile": "elastic_ecs"
+    },
+    "tenant": {
+      "company_id": 1001
+    },
+    "event": {
+      "id": "01KCSAMPLE000000000000000K",
+      "type": "governance.privacy_profile_changed",
+      "capability": "governance",
+      "source": "governance",
+      "severity": "warning",
+      "occurred_at": "2026-12-17T16:25:00.000000Z",
+      "ingested_at": "2026-12-17T16:25:02.000000Z",
+      "idempotency_key": "8324baaa30a775225a09d33ae85aff87e9967565e0bea14bf939a34b870377ae"
+    },
+    "actor": {
+      "type": "user",
+      "id": "52010",
+      "email_hash": "9ca5d5473ba547727ca2d167c74d554226e060ba44b3748e2b5093bea32282f7"
+    },
+    "resource": {
+      "type": "company_governance_setting",
+      "id": null,
+      "key_hash": null,
+      "attributes": []
+    },
+    "evidence": {
+      "payload_hash": "77ccbd5bd758f960e83be8bdb6fbc12e9c7c4b00cb76e7b42bf9b6e59376499d",
+      "payload": {
+        "old_privacy_profile": "strict_redact",
+        "new_privacy_profile": "hash_redact"
+      }
+    },
+    "privacy": {
+      "redaction_profile": "hash_redact",
+      "raw_field_families": [],
+      "full_message_exported": false,
+      "attachment_contents_exported": false
+    }
+  }
+}

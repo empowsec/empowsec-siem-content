@@ -1,0 +1,18 @@
+id: 49e0addc-98ed-49fc-9ea3-fa0541f25097
+name: EmpowSec - Connector test events received
+description: |
+  Test events (governance.siem_test) that reached this workspace in the last 30 days. A test event is
+  sent when someone clicks "Send test" on an EmpowSec SIEM connector or calls the test API; it is not
+  evidence. Use it to confirm that the relay works end to end.
+requiredDataConnectors: []
+tactics: []
+relevantTechniques: []
+query: |
+  EmpowSecGovernance_CL
+  | where TimeGenerated > ago(30d)
+  | where EventType == "governance.siem_test"
+  | extend Ingested = ingestion_time(), ConnectorType = tostring(Payload.connector_type)
+  | extend DelaySeconds = datetime_diff("second", Ingested, OccurredAt)
+  | project TimeGenerated, Ingested, DelaySeconds, ConnectorType, ResourceId, ActorId, SchemaProfile, RedactionProfile
+  | order by TimeGenerated desc
+version: 1.0.0

@@ -83,6 +83,8 @@ def main() -> int:
     for path, event in zip(files, events):
         body = json.dumps(event, separators=(",", ":")).encode()
         headers = {"Content-Type": "application/json", "X-EmpowSec-Governance-Event": path.stem}
+        if path.stem == "governance.siem_test":
+            headers.update({"X-EmpowSec-Governance-Test": "true", "X-EmpowSec-Governance-Delivery": "0"})
         if authorization:
             headers["Authorization"] = authorization
         if secret:
